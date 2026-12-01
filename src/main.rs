@@ -212,8 +212,10 @@ struct PickOptions {
 
 /// Takes the options of a command about a part held by a nozzle out of `args`: the polarity, the light, the scale, the package and its table, and the numbers of the offset.
 fn pick_options(cmd: &str, args: &mut Vec<String>, cfg: &Config) -> Result<PickOptions, String> {
-    let mut parts = PartSettings::default();
-    parts.polarity = polarity(switch(args, "--light"));
+    let mut parts = PartSettings {
+        polarity: polarity(switch(args, "--light")),
+        ..PartSettings::default()
+    };
     let mirror = switch(args, "--mirror") || cfg.pick_mirror;
     let flatten_px = flag(args, "--flatten")?
         .map(|v| count(&v, "--flatten"))
@@ -310,8 +312,10 @@ fn pads_run(
     cfg: &Config,
     json: bool,
 ) -> Result<(String, bool, String), String> {
-    let mut s = PartSettings::default();
-    s.polarity = polarity(switch(args, "--light"));
+    let mut s = PartSettings {
+        polarity: polarity(switch(args, "--light")),
+        ..PartSettings::default()
+    };
     let flatten_px = flag(args, "--flatten")?
         .map(|v| count(&v, "--flatten"))
         .transpose()?;
@@ -472,8 +476,10 @@ fn footprint_run(
     cfg: &Config,
     json: bool,
 ) -> Result<(String, bool, String), String> {
-    let mut s = PartSettings::default();
-    s.polarity = polarity(switch(args, "--light"));
+    let mut s = PartSettings {
+        polarity: polarity(switch(args, "--light")),
+        ..PartSettings::default()
+    };
     let flatten_px = flag(args, "--flatten")?
         .map(|v| count(&v, "--flatten"))
         .transpose()?;
@@ -1291,8 +1297,10 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             Ok(())
         }
         "inspect" => {
-            let mut s = PartSettings::default();
-            s.polarity = polarity(switch(&mut args, "--light"));
+            let mut s = PartSettings {
+                polarity: polarity(switch(&mut args, "--light")),
+                ..PartSettings::default()
+            };
             let replace = switch(&mut args, "--replace");
             let flatten_px = flag(&mut args, "--flatten")?
                 .map(|v| count(&v, "--flatten"))
@@ -1549,8 +1557,10 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             Ok(())
         }
         "squares" => {
-            let mut s = ShapeSettings::default();
-            s.polarity = polarity(switch(&mut args, "--light"));
+            let mut s = ShapeSettings {
+                polarity: polarity(switch(&mut args, "--light")),
+                ..ShapeSettings::default()
+            };
             let flatten_px = flag(&mut args, "--flatten")?
                 .map(|v| count(&v, "--flatten"))
                 .transpose()?;
@@ -1584,8 +1594,10 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
         }
         "crosses" => {
             let turned = switch(&mut args, "--turned");
-            let mut s = CrossSettings::default();
-            s.polarity = polarity(switch(&mut args, "--light"));
+            let mut s = CrossSettings {
+                polarity: polarity(switch(&mut args, "--light")),
+                ..CrossSettings::default()
+            };
             let flatten_px = flag(&mut args, "--flatten")?
                 .map(|v| count(&v, "--flatten"))
                 .transpose()?;
@@ -1651,8 +1663,10 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             Ok(())
         }
         "measure" => {
-            let mut s = PartSettings::default();
-            s.polarity = polarity(switch(&mut args, "--light"));
+            let mut s = PartSettings {
+                polarity: polarity(switch(&mut args, "--light")),
+                ..PartSettings::default()
+            };
             let replace = switch(&mut args, "--replace");
             let flatten_px = flag(&mut args, "--flatten")?
                 .map(|v| count(&v, "--flatten"))
