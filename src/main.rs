@@ -28,7 +28,7 @@ use eh3d_vision_studio::discovery::candidates;
 use eh3d_vision_studio::edge::{
     measure as edge_measure, summary as edge_summary, to_csv as edge_csv, to_json as edge_json,
 };
-use eh3d_vision_studio::fiducial::{find, refine, Polarity, Settings};
+use eh3d_vision_studio::fiducial::{find_with, refine, Polarity};
 use eh3d_vision_studio::flatten::flatten;
 use eh3d_vision_studio::footprint::{
     judge as footprint_judge, to_csv as footprint_csv, to_json as footprint_json, FootprintSettings,
@@ -135,6 +135,15 @@ fn config() -> Config {
     Config::load().0
 }
 
+/// Whether the marks and parts are light on a dark ground: `--light`, or else `polarity` of the configuration file.
+fn polarity(light: bool) -> Polarity {
+    if light {
+        Polarity::Light
+    } else {
+        config().polarity
+    }
+}
+
 /// The largest file that is read, in MiB: `max_file_mib` of the configuration file.
 fn max_mib() -> u64 {
     config().max_file_mib
@@ -203,10 +212,10 @@ struct PickOptions {
 
 /// Takes the options of a command about a part held by a nozzle out of `args`: the polarity, the light, the scale, the package and its table, and the numbers of the offset.
 fn pick_options(cmd: &str, args: &mut Vec<String>, cfg: &Config) -> Result<PickOptions, String> {
-    let mut parts = PartSettings::default();
-    if switch(args, "--light") {
-        parts.polarity = Polarity::Light;
-    }
+    let mut parts = PartSettings {
+        polarity: polarity(switch(args, "--light")),
+        ..PartSettings::default()
+    };
     let mirror = switch(args, "--mirror") || cfg.pick_mirror;
     let flatten_px = flag(args, "--flatten")?
         .map(|v| count(&v, "--flatten"))
@@ -303,10 +312,10 @@ fn pads_run(
     cfg: &Config,
     json: bool,
 ) -> Result<(String, bool, String), String> {
-    let mut s = PartSettings::default();
-    if switch(args, "--light") {
-        s.polarity = Polarity::Light;
-    }
+    let mut s = PartSettings {
+        polarity: polarity(switch(args, "--light")),
+        ..PartSettings::default()
+    };
     let flatten_px = flag(args, "--flatten")?
         .map(|v| count(&v, "--flatten"))
         .transpose()?;
@@ -467,10 +476,10 @@ fn footprint_run(
     cfg: &Config,
     json: bool,
 ) -> Result<(String, bool, String), String> {
-    let mut s = PartSettings::default();
-    if switch(args, "--light") {
-        s.polarity = Polarity::Light;
-    }
+    let mut s = PartSettings {
+        polarity: polarity(switch(args, "--light")),
+        ..PartSettings::default()
+    };
     let flatten_px = flag(args, "--flatten")?
         .map(|v| count(&v, "--flatten"))
         .transpose()?;
@@ -778,7 +787,7 @@ fn official_document(
                 window => flatten(&raw, window)?,
             };
             let list = if kind == "fiducials" {
-                let mut marks = find(&img, &s)?;
+                let mut marks = find_with(&img, &s, cfg.threshold)?;
                 if cfg.refine_subpixel {
                     for f in &mut marks {
                         let r = refine(&img, f, s.polarity, cfg.full_contrast);
@@ -866,10 +875,8 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
     let cmd = args.remove(0);
     match cmd.as_str() {
         "find" => {
-            let mut s = Settings::default();
-            if switch(&mut args, "--light") {
-                s.polarity = Polarity::Light;
-            }
+            let mut s = config().settings();
+            s.polarity = polarity(switch(&mut args, "--light"));
             if let Some(v) = flag(&mut args, "--min-diam")? {
                 s.min_diameter = num(&v, "--min-diam")?;
             }
@@ -888,7 +895,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             let path = args.first().ok_or("find needs an image")?;
             let cfg = config();
             let img = picture(path, &cfg, flatten_px)?;
-            let mut found = find(&img, &s)?;
+            let mut found = find_with(&img, &s, cfg.threshold)?;
             // the centre to a fraction of a pixel, and the confidence of each mark, when the option or the configuration file asks for it
             let mut confidence: Vec<f64> = Vec::new();
             if refine_on || cfg.refine_subpixel {
@@ -984,10 +991,8 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             verdict
         }
         "batch" => {
-            let mut settings = Settings::default();
-            if switch(&mut args, "--light") {
-                settings.polarity = Polarity::Light;
-            }
+            let mut settings = config().settings();
+            settings.polarity = polarity(switch(&mut args, "--light"));
             let replace = switch(&mut args, "--replace");
             let flatten_px = flag(&mut args, "--flatten")?
                 .map(|v| count(&v, "--flatten"))
@@ -1005,10 +1010,6 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 })?,
                 None => Lang::from_setting(&cfg.language),
             };
-            settings.min_diameter = cfg.min_diameter;
-            settings.max_diameter = cfg.max_diameter;
-            settings.min_fill = cfg.min_fill;
-            settings.max_elongation = cfg.max_elongation;
             let window = flatten_px.unwrap_or(cfg.flatten_window);
             let files = list_pictures(Path::new(folder), cfg.batch_max_files)?;
             let items: Vec<_> = files
@@ -1045,10 +1046,8 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             Ok(())
         }
         "calibrate" => {
-            let mut settings = Settings::default();
-            if switch(&mut args, "--light") {
-                settings.polarity = Polarity::Light;
-            }
+            let mut settings = config().settings();
+            settings.polarity = polarity(switch(&mut args, "--light"));
             let flatten_px = flag(&mut args, "--flatten")?
                 .map(|v| count(&v, "--flatten"))
                 .transpose()?;
@@ -1066,13 +1065,11 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 .unwrap_or(cfg.pitch_tolerance);
             finish(&args, 1)?;
             let path = args.first().ok_or("calibrate needs an image")?;
-            settings.min_diameter = cfg.min_diameter;
-            settings.max_diameter = cfg.max_diameter;
-            settings.min_fill = cfg.min_fill;
-            settings.max_elongation = cfg.max_elongation;
             let img = picture(path, &cfg, flatten_px)?;
-            let marks: Vec<(f64, f64)> =
-                find(&img, &settings)?.iter().map(|f| (f.x, f.y)).collect();
+            let marks: Vec<(f64, f64)> = find_with(&img, &settings, cfg.threshold)?
+                .iter()
+                .map(|f| (f.x, f.y))
+                .collect();
             let p = from_pitch(&marks, pitch, tolerance)?;
             println!(
                 "{} marks, {pitch} mm apart: {:.6} mm per pixel (the distances to the nearest neighbour differ by {:.1} %)",
@@ -1300,10 +1297,10 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             Ok(())
         }
         "inspect" => {
-            let mut s = PartSettings::default();
-            if switch(&mut args, "--light") {
-                s.polarity = Polarity::Light;
-            }
+            let mut s = PartSettings {
+                polarity: polarity(switch(&mut args, "--light")),
+                ..PartSettings::default()
+            };
             let replace = switch(&mut args, "--replace");
             let flatten_px = flag(&mut args, "--flatten")?
                 .map(|v| count(&v, "--flatten"))
@@ -1380,10 +1377,8 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             Ok(())
         }
         "lens" => {
-            let mut settings = Settings::default();
-            if switch(&mut args, "--light") {
-                settings.polarity = Polarity::Light;
-            }
+            let mut settings = config().settings();
+            settings.polarity = polarity(switch(&mut args, "--light"));
             let flatten_px = flag(&mut args, "--flatten")?
                 .map(|v| count(&v, "--flatten"))
                 .transpose()?;
@@ -1412,13 +1407,11 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             }
             finish(&args, 1)?;
             let path = args.first().ok_or("lens needs an image")?;
-            settings.min_diameter = cfg.min_diameter;
-            settings.max_diameter = cfg.max_diameter;
-            settings.min_fill = cfg.min_fill;
-            settings.max_elongation = cfg.max_elongation;
             let img = picture(path, &cfg, flatten_px)?;
-            let marks: Vec<(f64, f64)> =
-                find(&img, &settings)?.iter().map(|f| (f.x, f.y)).collect();
+            let marks: Vec<(f64, f64)> = find_with(&img, &settings, cfg.threshold)?
+                .iter()
+                .map(|f| (f.x, f.y))
+                .collect();
             let centre = (img.w as f64 / 2.0, img.h as f64 / 2.0);
             let l = fit_lens(
                 &marks,
@@ -1564,10 +1557,10 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             Ok(())
         }
         "squares" => {
-            let mut s = ShapeSettings::default();
-            if switch(&mut args, "--light") {
-                s.polarity = Polarity::Light;
-            }
+            let mut s = ShapeSettings {
+                polarity: polarity(switch(&mut args, "--light")),
+                ..ShapeSettings::default()
+            };
             let flatten_px = flag(&mut args, "--flatten")?
                 .map(|v| count(&v, "--flatten"))
                 .transpose()?;
@@ -1601,10 +1594,10 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
         }
         "crosses" => {
             let turned = switch(&mut args, "--turned");
-            let mut s = CrossSettings::default();
-            if switch(&mut args, "--light") {
-                s.polarity = Polarity::Light;
-            }
+            let mut s = CrossSettings {
+                polarity: polarity(switch(&mut args, "--light")),
+                ..CrossSettings::default()
+            };
             let flatten_px = flag(&mut args, "--flatten")?
                 .map(|v| count(&v, "--flatten"))
                 .transpose()?;
@@ -1670,10 +1663,10 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             Ok(())
         }
         "measure" => {
-            let mut s = PartSettings::default();
-            if switch(&mut args, "--light") {
-                s.polarity = Polarity::Light;
-            }
+            let mut s = PartSettings {
+                polarity: polarity(switch(&mut args, "--light")),
+                ..PartSettings::default()
+            };
             let replace = switch(&mut args, "--replace");
             let flatten_px = flag(&mut args, "--flatten")?
                 .map(|v| count(&v, "--flatten"))
@@ -1714,9 +1707,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
         "correlate" => {
             let cfg = config();
             let mut s = cfg.correlate_settings();
-            if switch(&mut args, "--light") {
-                s.polarity = Polarity::Light;
-            }
+            s.polarity = polarity(switch(&mut args, "--light"));
             if let Some(v) = flag(&mut args, "--diameter")? {
                 s.diameter = num(&v, "--diameter")?;
             }
