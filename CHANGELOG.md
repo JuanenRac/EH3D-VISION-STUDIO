@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The command line uses the search keys of `vision.cfg` (fix):** `find` read none of them, and `batch`, `calibrate`, `lens`, `measure`, `inspect`, `pads`, `footprint`, `offset`, `nozzle`, `squares` and `crosses` took dark marks whatever `polarity` said. `polarity`, `threshold`, the range of the diameter, the fill and the elongation now apply as they do in the window, an option still comes first, and without a file nothing changes.
+
 ## [0.1.6] - Third-party notices in every package
 
 - **Third-party notices in every package (`docs/THIRD_PARTY_NOTICES`):** the packages of the releases now carry the copyright notices and licence texts of the Rust crates and of the data the program is built with, and the CI fails when a new dependency or licence is not in the file.
