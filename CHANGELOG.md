@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.1.7] - Maintenance updates
+
 - **Built against EH3D-COMMON v0.4.1:** the workflows pinned the v0.2.6 tag.
 
 - **The command line uses the search keys of `vision.cfg` (fix):** `find` read none of them, and `batch`, `calibrate`, `lens`, `measure`, `inspect`, `pads`, `footprint`, `offset`, `nozzle`, `squares` and `crosses` took dark marks whatever `polarity` said. `polarity`, `threshold`, the range of the diameter, the fill and the elongation now apply as they do in the window, an option still comes first, and without a file nothing changes.
