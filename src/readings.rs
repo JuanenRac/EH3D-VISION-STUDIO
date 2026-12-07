@@ -422,20 +422,20 @@ mod tests {
         let mut w = window();
         let mut s = w.link().unwrap();
         assert_eq!(s.server_address, "");
-        s.set("server_address", "192.168.0.180:18200").unwrap();
+        s.set("server_address", "10.20.30.40:18200").unwrap();
         s.set("server_machine", "bench").unwrap();
         s.set("server_token", "a-token").unwrap();
         s.set("server_timeout_s", "30").unwrap();
         s.set("server_retries", "4").unwrap();
         s.set("server_mdns", "on").unwrap();
         w.apply_link(&s).unwrap();
-        assert_eq!(w.cfg.server_address, "192.168.0.180:18200");
+        assert_eq!(w.cfg.server_address, "10.20.30.40:18200");
         assert_eq!(w.cfg.server_machine, "bench");
         assert_eq!(w.cfg.server_token, "a-token");
         assert_eq!((w.cfg.server_timeout_s, w.cfg.server_retries), (30, 4));
         assert!(w.cfg.server_mdns);
         let back = w.link().unwrap();
-        assert_eq!(back.server_address, "192.168.0.180:18200");
+        assert_eq!(back.server_address, "10.20.30.40:18200");
         assert!(back.server_mdns);
         // the server can be taken away again
         let mut none = back.clone();

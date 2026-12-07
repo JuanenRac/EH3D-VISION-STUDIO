@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **No raw control byte in the source (fix):** the check of `inspect_package` and its test held a NUL byte written as it is, which editors, diffs and some tools take for a binary file; it is now the escape `\0`, with the same meaning.
+- **Addresses of the documentation and of a private test network in the examples and tests:** the list of candidates of the discovery, the help of the server and the readings use `10.20.30.40` (a private address, which the discovery requires) instead of the address of a real machine.
+- **The validation of the repository refuses the address of a real machine of the workshop:** `tools/ci_validate.py` fails when a tracked file holds it, and asks for an address of the documentation range `192.0.2.0/24`.
+
 ## [0.1.7] - Maintenance updates
 
 - **Built against EH3D-COMMON v0.4.1:** the workflows pinned the v0.2.6 tag.

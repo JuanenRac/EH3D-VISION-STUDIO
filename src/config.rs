@@ -1234,7 +1234,7 @@ impl Config {
         if self.package_table.len() > 1024 || self.package_table.contains('\0') {
             return Err("package_table must be a file name of at most 1024 characters".into());
         }
-        if self.inspect_package.len() > 256 || self.inspect_package.contains(' ') {
+        if self.inspect_package.len() > 256 || self.inspect_package.contains('\0') {
             return Err("inspect_package must be a name of at most 256 characters".into());
         }
         if self.inspect_tolerance <= 0.0 {
@@ -1715,7 +1715,7 @@ capture_settle_frames = 3",
             "align_max_steps = 0",
             "align_gain = 0.05",
             "align_gain = 1.5",
-            "inspect_package = a b",
+            "inspect_package = a\0b",
         ] {
             assert!(Config::parse(text).is_err(), "{text:?} was accepted");
         }

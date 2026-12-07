@@ -340,9 +340,9 @@ mod tests {
     fn what_answers_is_turned_into_a_short_list_of_safe_candidates() {
         let s = FindSettings::default();
         let found: Vec<String> = [
-            "192.168.0.180:18200",
+            "10.20.30.40:18200",
             "Studio.LOCAL:18200",
-            "192.168.0.180:18200",
+            "10.20.30.40:18200",
             "10.0.0.7:80",
             "8.8.8.8:80",
             "example.com:80",
@@ -356,9 +356,9 @@ mod tests {
             texts(&c),
             [
                 "10.0.0.7:80",
+                "10.20.30.40:18200",
                 "127.0.0.1:18200",
                 "169.254.3.4:9",
-                "192.168.0.180:18200",
                 "studio.local:18200"
             ]
         );

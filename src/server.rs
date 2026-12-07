@@ -1503,7 +1503,7 @@ mod tests {
         for near in [
             "127.0.0.1:80",
             "localhost:80",
-            "192.168.0.180:18200",
+            "10.20.30.40:18200",
             "10.0.0.2:80",
             "172.16.0.9:80",
             "172.31.0.9:80",
@@ -1876,7 +1876,7 @@ mod tests {
             }
         }
         let sim = SimServer::new(CONFIG);
-        let found = vec!["192.168.0.180:18200".to_string()];
+        let found = vec!["10.20.30.40:18200".to_string()];
         // the key is off: refused, whatever resolver there is
         let (c, _) = client(&sim, settings(""));
         let c = c.with_discovery(Box::new(Fixed(found.clone())));

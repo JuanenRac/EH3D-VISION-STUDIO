@@ -16,7 +16,7 @@ const SEED: u64 = 0x5EED_0045;
 /// A piece of an answer: from well formed to the worst a hostile responder could think of.
 fn piece(rng: &mut SimRng) -> String {
     const WORDS: [&str; 18] = [
-        "192.168.0.180",
+        "10.20.30.40",
         "10.1.2.3",
         "127.0.0.1",
         "169.254.9.9",
@@ -185,7 +185,7 @@ fn packets_of_any_kind_make_no_panic_and_no_unsafe_candidate() {
         "EH3D Server on test",
         "test.local",
         18200,
-        Ipv4Addr::new(192, 168, 0, 180),
+        Ipv4Addr::new(10, 20, 30, 40),
         120,
     )
     .unwrap();
@@ -231,6 +231,6 @@ fn packets_of_any_kind_make_no_panic_and_no_unsafe_candidate() {
         .collect();
     assert_eq!(
         candidates(&found, &s, "").list[0].address,
-        "192.168.0.180:18200"
+        "10.20.30.40:18200"
     );
 }
