@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/shots.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The plan of the pictures that a part bigger than the field of the camera needs: the field is a rectangle of known size in millimetres, the part (with a margin around it) is another,
 //! and the places the camera must be at to see all of it, with neighbouring pictures overlapping by a share of the field, are worked out from the two sizes alone. No camera is needed:
 //! the plan is a list of places in millimetres from the centre of the part (x to the right, y up) that a program that moves the camera can follow, or that can be checked against a

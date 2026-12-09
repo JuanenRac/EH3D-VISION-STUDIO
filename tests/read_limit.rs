@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/read_limit.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The size limit of the files the command line reads: a file within `max_file_mib` is read, a bigger one is refused with a code and its name, and nothing is loaded.
 
 use eh3d_vision_studio::limit::{read_limited, read_text_limited, NOT_TEXT, TOO_LARGE, UNREADABLE};

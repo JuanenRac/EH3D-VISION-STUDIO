@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/tape.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The holes of the edge of a tape of parts (the round holes that the sprocket of a feeder pulls by) found in a picture, and from them where the pockets are: the line the holes lie on, the
 //! pitch between them against the pitch of the tape, how far each hole is from the line and how big it is against its size. The place where a part is picked is a pocket, and the pocket
 //! is found from the holes because the holes are the part of a tape that is cut to a norm and easy to see.

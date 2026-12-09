@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/capture/libcam.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The backend for the CSI cameras of the Raspberry Pi and the CM5 (libcamera), as a skeleton. libcamera has a C++ interface and no stable C one, so this program talks to a small C shim
 //! (`libeh3d_libcamera`, to be written against the libcamera of the system) through the functions declared below; the cameras are listed through it, and opening one for frames says
 //! `backend_unsupported` until the shim has it. Only built with the feature `libcamera` on Linux, which also needs the shim to be there at link time, and nothing has been run on a real camera.

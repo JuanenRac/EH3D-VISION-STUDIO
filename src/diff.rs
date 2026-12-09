@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/diff.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Two pictures of the same place compared: the one before and the one after (a pad before the paste and after it, a tray before the part was picked and after it, a board before and after
 //! a part was placed). Every pixel whose grey level differs by more than a threshold is changed; the result says how many, how much, where (the box around them) and in how many
 //! separate regions, and can give the picture of the changes. The pictures must be the same size and are expected to be taken without the camera or the board having moved.

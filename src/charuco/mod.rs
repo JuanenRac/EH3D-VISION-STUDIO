@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/charuco/mod.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The board of calibration. A chessboard of squares has, in each of its white squares, a small marker of 4 by 4 bits with a black border; every marker has a number, so the part of the board
 //! that the camera sees says which corners of the chessboard are in the picture (a chessboard alone cannot say where in the board it is looking, nor which way it is turned). The markers
 //! come from a dictionary that is made from a seed, so the same seed gives the same markers on every run and no list of codes is copied from anywhere; every code differs from every other

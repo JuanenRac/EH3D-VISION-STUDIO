@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/charuco/detect.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Finding the board in a picture. The markers are found first: dark spots whose outline is a square (the smallest rectangle round their points) and whose 6 by 6 cells read as a marker of the
 //! dictionary, turned any way. Every marker says which marker it is and so where in the board it is; the four corners of the markers give a map from the board to the picture, and that map
 //! says where each inner corner of the chessboard should be. Each is then looked for there by its own edges: the point is moved until the gradient of the picture at every pixel around it is

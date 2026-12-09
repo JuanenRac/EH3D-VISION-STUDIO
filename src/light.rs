@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/light.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Whether the light of a picture is good for measuring from it: how bright it is, how much of it is burnt out, how even it is from one zone to another and whether it fades from one side
 //! to the other. This is a check of the picture and nothing else: it does not know the lamp, so it names what is wrong with the picture and never what to buy.
 //!

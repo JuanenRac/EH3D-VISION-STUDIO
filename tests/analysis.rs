@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/analysis.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The commands `orientation`, `footprint`, `sharpmap` and `board`, run as a program on pictures that the tests draw: what they print, what they write, their exit codes and what they refuse.
 
 use std::fs;

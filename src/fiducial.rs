@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/fiducial.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Round fiducial marks: the image is cut in dark and light with the threshold of Otsu, the connected spots are measured, and the ones that look like a disc of the expected size are the marks.
 
 use crate::image::Gray;

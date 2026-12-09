@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/board.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The scale of the camera from a board of squares (a chessboard-like target, or a grid of square pads) with a report. From the squares that `squares` finds the turn of the board is worked out,
 //! the squares are put in columns and rows, and the distance between neighbours along each axis and the side of the squares give the millimetres of a pixel along x, along y and from the
 //! side. When the pitch (centre to centre) is known the scales along the two axes tell whether the pixels are square (`aspect`), when the side is known it is a second opinion; the numbers

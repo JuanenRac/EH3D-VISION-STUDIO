@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/vision.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 use eh3d_vision_studio::align::{accept, fit, Transform};
 use eh3d_vision_studio::fiducial::{find, otsu, Polarity, Settings};
 use eh3d_vision_studio::image::{from_bytes, from_pgm, from_png, Gray, MAX_PIXELS};

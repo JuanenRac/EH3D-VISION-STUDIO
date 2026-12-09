@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/readings.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The panels of the window for the histogram and its thresholds, the edge to a fraction of a pixel and the check against a reference through a mask of tolerance: what the commands
 //! `histogram`, `edge` and `refcheck` do on the command line, with the values of the fields of the window. Each one is a method of `Window` that sets the status and keeps its result,
 //! so that all that the window decides is tested without a screen; `gui.rs` only draws it. The server settings of the window are kept here too, since they are one more thing the

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/sharpmap.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! A map of where the picture is sharp: the picture is cut into a grid of cells and the sharpness of each one (the variance of the Laplacian, as `quality` measures the whole picture) is
 //! worked out, so that a camera that is out of focus at one side, a lens that is tilted or a dirty window show as a cold corner. A cell with almost no contrast has nothing to focus on, so
 //! it is `empty` and is not judged; the others are `weak` when they are much less sharp than the median cell.

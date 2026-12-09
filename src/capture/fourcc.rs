@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/capture/fourcc.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The four letters that V4L2, libcamera and Media Foundation use for the way the bytes of a frame are arranged, and the clean-up of the lists of formats that a backend reads: a format with a
 //! size of 0 or a rate of 0 is not a format (a CSI camera seen through V4L2 lists such ones), and a format that is listed twice is listed once.
 

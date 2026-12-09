@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/lens.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The radial distortion of a lens with two terms, from a grid of marks. The marks of a straight grid lie on a straight lattice, so the factors `k1` and `k2` of
 //! `p' = c + (p - c) * (1 + k1 * (r / norm)^2 + k2 * (r / norm)^4)` that make the marks most like a lattice are the distortion of the lens. The fit alternates between the
 //! lattice that fits the corrected marks and the two factors that best bring the marks onto that lattice (a linear least squares of two unknowns), and it is refused when the

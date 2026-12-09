@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/measure.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Parts in a picture: the spots of the picture are measured (centre, turn, length, width, area) in millimetres so that a program that checks a part before it is placed can read them
 //! from a file. The file is plain CSV or JSON and nothing else is shared with that program (see `to_csv` and `to_json` for the exact columns and fields).
 

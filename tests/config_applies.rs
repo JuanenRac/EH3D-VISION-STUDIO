@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/config_applies.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The search keys of `vision.cfg` are used by the command line as the window uses them.
 
 use std::fs;

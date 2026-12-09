@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/capture/log.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The log of the capture: records with a level, a source and, when there is one, the code of the error, handed to a function of the program (to print them, to keep them or to send them to the
 //! server). A record below the level that was asked for is never made, and a function that panics is not allowed to stop the camera.
 

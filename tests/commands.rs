@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/commands.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The commands `correlate`, `rectify`, `pads`, `diff` and `server`, run as a program on pictures that the tests draw: what they print, what they write, their exit codes and what they refuse.
 
 use eh3d_vision_studio::server::SimServer;

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/offset.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Where a picked part is held, from a picture of it taken from below: the part is measured as for `measure`, its size is judged against the body of its package as for `inspect`, and its
 //! offset from the axis of the nozzle and its turn from the way it should be held are worked out, with the correction that puts it where the nozzle would have it. The picture must hold
 //! one part (the one under the nozzle); a part held too far off or turned too much is refused with the reason. Only the geometry is here: the camera and the nozzle are the business of

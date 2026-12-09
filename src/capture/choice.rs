@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/capture/choice.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Which camera, which format and which settings of the camera the configuration asks for. The backend is named (`auto`, `sim`, `v4l2`, `mfoundation`, `libcamera`), the camera by its
 //! identifier (`capture_camera`, not by its number), the format as `640x480@30:yuyv`, and a profile of the camera as words such as `exposure=120 gain=10 focus=auto`: the profile is applied
 //! property by property and the first property that the camera refuses stops it with the name of the property, so a profile is never half applied without being said.

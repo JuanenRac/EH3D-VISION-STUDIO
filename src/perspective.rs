@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/perspective.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Correction of perspective: a camera that does not look straight down at a board (or at a tray, or at a target) sees a rectangle as a four-sided shape with no right angles. From the four
 //! corners of the rectangle in the picture the projective transform (a homography) that puts them on a true rectangle is worked out, and the picture is drawn again as it would look
 //! from straight above, so that distances in it are the same everywhere and the other searches can be used on it.

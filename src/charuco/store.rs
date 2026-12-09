@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/charuco/store.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The file of a calibration. It is plain text, `key = value`, with the residual of the fit, the three scales and the check against the measured distance written beside the map, so that a
 //! person can read why it was accepted. Reading it back is not trusting it: every number is checked again against the settings of today (a stricter residual, a smaller gap, a ruler that
 //! is now asked for), the numbers must agree with each other, and a file that is cut, that repeats a key, that has a key it does not know or that says something that is not true is

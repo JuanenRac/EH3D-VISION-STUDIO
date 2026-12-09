@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/training.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! A mark trained from an example is found again where the truth that drew it puts it, turned by the angle that drew it, and the files and rectangles that are put in whatever they are never
 //! panic. The pictures are drawn here (a ring with a bar from its middle to one side and a dot on the other, so that it has no symmetry), with noise from a generator with a fixed seed that reads no clock, so
 //! that a failure comes back the same way and says its seed and its round. No photograph of a real board has been used.

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/orientation.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Which way a part with a mark on it is held: a diode with its band, a chip with the dot of pin 1, a capacitor with its stripe. The part is the biggest spot that differs from the board, the
 //! mark is what differs from the body inside it, and the direction from the middle of the part to the mark is the answer: in degrees counter-clockwise from the x axis with y up (the axes of
 //! the machine), the quarter of a turn it is nearest to, how far it is from that quarter, and, when the way it should point is given, how far it is from that.

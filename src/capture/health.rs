@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/capture/health.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Whether the stream of a camera can be trusted. A camera on a busy bus goes black, a camera whose driver hangs repeats the last frame, a cable that fails cuts frames or loses them, and a
 //! light that is fed by a rectifier flickers. `Monitor` looks at each frame (or at the error that took its place) and says what is wrong and what is the probable cause; nothing here moves a
 //! machine, it only tells the callers whether the pictures are worth measuring.

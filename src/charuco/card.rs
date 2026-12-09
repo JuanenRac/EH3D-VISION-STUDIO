@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/charuco/card.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The card of calibration to print: the board as a vector drawing whose units are millimetres, so that printed at 100 % a square measures what the design says. The guide printed on the
 //! card says in the language asked for to print without fitting to the page and to measure the distance between the two outer corners of a row, which is the number that the calibration
 //! is checked against.

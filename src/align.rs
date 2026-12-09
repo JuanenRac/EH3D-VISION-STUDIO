@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/align.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Where the board really is: the design says where the fiducials are, the camera says where they were found, and the transform that takes the first to the second (a turn, a shift
 //! and, if allowed, a change of size) is the correction that the machine applies to everything else of the board.
 

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/boardaim.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Putting a board where its design says: look, move, look again. The camera looks at the fiducials of the board from a pose that does not change, the turn and the shift that the board is off
 //! by are worked out, the stage is told to move the board by the opposite (never more than `align_max_step_mm` and `align_max_step_deg` at a time, never more than `align_max_total_mm` in all),
 //! and the camera looks again at the same pose, after waiting for frames that were taken after the move. This goes on until the board is inside the tolerance or the steps are used up. Nothing

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/config.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The configuration file: every value that is tuned (what a mark looks like, the grid of the target, how much a fit may be off) is written in a plain `key = value` file, not in the code.
 //! The file is `vision.cfg`; the variable `EH3D_VISION_CONFIG` names another one. The values that are written here are the ones that the program starts with, and the file that comes with
 //! the program (`examples/vision.cfg`) holds all of them with their meaning. A file that is not there means the defaults; a file with a mistake is refused with the line and the reason.

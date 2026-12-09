@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/dotcard.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The card of calibration to print: a grid of round dots at a known distance on a page of a known size, as a drawing in millimetres (SVG) that is the same every time it is made. The
 //! pitch between the dots is what `calibrate --pitch-mm` and `lens` read from a picture of the card, the dot that is larger than the others says which corner is the top left, and a bar of a
 //! known length under the grid lets a person check with a ruler that the page was printed at 100 %.

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/capture/budget.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The budget of a USB bus. Every camera of a bus shares what the bus can carry, so two cameras that work alone can leave one of them black when they share a hub. The load of a stream is its
 //! size times its rate times the bits of a pixel; a motion JPEG stream is counted at a number of bits for each pixel that the configuration sets (`capture_mjpeg_bits_px`). When a bus asks for
 //! more than `capture_usb_mbps` the answer says how much, and what to try: a smaller picture, a lower rate, motion JPEG instead of raw frames, or another bus.

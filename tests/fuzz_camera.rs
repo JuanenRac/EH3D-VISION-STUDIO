@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/fuzz_camera.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Random input with a fixed seed for the readings of the camera programs: an edge across any line of any picture, the histogram of any picture, a picture against a reference through any mask,
 //! the residuals of any set of marks, and documents of the convention of the server that are cut, flipped and filled with garbage. Whatever is put in must never panic, and what comes out must make
 //! sense. The generator reads no clock, so a failure comes back the same way and says its seed and its round.

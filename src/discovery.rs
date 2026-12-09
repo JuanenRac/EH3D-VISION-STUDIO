@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/discovery.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! What the program does with the answers of a search for the server on the local network. The resolver of the suite (`server_mdns`, the feature `mdns`) gives back whatever answered, and
 //! anything on the network may answer, so nothing it says is trusted: each answer is turned into a candidate only when it is a well formed `host:port`, a name or an address of the local
 //! network (unless the settings allow more), written once, and the list is cut to a few. A candidate is only something for a person to choose: nothing here connects to it.

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/product_window.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The window without a screen at its edges: what it says when a picture is missing, what it keeps when a file is refused, the fields of the edge and the check against a reference, and the
 //! words of the status line in the eight languages.
 

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/newcli.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The commands `train`, `locate`, `pair`, `light-check`, `tape-locate`, `calib-card` and `jpeg`, run as a program on pictures that the tests draw: what they print as text and as JSON, what they
 //! write (and that they never write over a file that exists), their exit codes (0 done, 1 could not be carried out, 2 the check was not passed) and that every example of the help runs.
 

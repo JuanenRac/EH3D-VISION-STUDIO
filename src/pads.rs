@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/pads.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The pads of a part that has them in a row (a connector, a QFP side, the legs of a SOIC): the parts found in a picture by `measure` are the pads, and from their places this works out
 //! the pitch (the distance between neighbours along the row), how much it varies, how far the pads lie from the straight line of the row and their mean size. A bent leg shows as a
 //! pitch that is off or a pad out of the row. The row is the line of best fit through the centres, so it need not be along an axis of the picture.

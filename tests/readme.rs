@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/readme.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! What the README and the scripts run.sh / run.bat promise can be run: the three say the same, and the command works on the files of examples/.
 
 use std::path::PathBuf;

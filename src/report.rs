@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/report.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The report of a folder of pictures as one HTML file that stands alone: a table of the pictures with their numbers, a small drawing of each picture with a circle on every mark that
 //! was found, and the list of the warnings (a picture that could not be used, a picture without marks, a mark that scores low). The file holds no script, no link and no other file:
 //! the style and the drawings are in it, and its policy of content allows nothing from outside, so it can be mailed or opened anywhere. Everything that comes from a file name or from

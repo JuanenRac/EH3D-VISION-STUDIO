@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/grid.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! A grid of marks (a printed target with the marks in rows and columns) tells how much the lens bends the lines: the marks of a straight grid lie on a straight lattice, so the radial
 //! factor `k1` that makes the marks most like a lattice is the distortion of the lens.
 

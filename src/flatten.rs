@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/flatten.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Uneven light: a ring light that is brighter on one side, a shadow or a lamp that fades across the board make one threshold for the whole picture fail (the dark side is all "mark").
 //! The picture is divided by the light around each pixel (the mean of a square window, from an integral image), so the board comes out about the same grey everywhere and the marks stand out from it.
 

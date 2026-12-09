@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/capture/camid.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The identifier of a camera that is the same on every run: `vendor:product:serial@port`, for example `046d:0825:A1B2C3@1-2.3`. The configuration names a camera by this key and not by the
 //! number that the system gives it today, which changes when another camera is plugged in. A camera that has a serial number is the same camera on any port (the port that is found is said, so
 //! that a camera that was moved is noticed); two cameras of one model that have no serial number are told apart by their port, and when the port has changed too the answer is "more than one",

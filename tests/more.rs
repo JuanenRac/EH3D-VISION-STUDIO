@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/more.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! More checks of the vision: the transforms undo each other, a board that is mirrored or a mark that is mixed up is not taken for a good fit, the marks are found in a noisy picture and
 //! the command line says what is wrong with a file of points.
 

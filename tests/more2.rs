@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/more2.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! More limits of the fit of the board and of the scale: two points, points in a line, a half turn, the messages that say what is wrong, and the lens.
 
 use eh3d_vision_studio::align::{accept, fit, Transform};

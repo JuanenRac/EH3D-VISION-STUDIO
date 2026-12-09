@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/edge.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! An edge to a fraction of a pixel, with how sure the position is. A line is laid across the edge in the picture (from a point on one side to a point on the other); the picture is read
 //! along it with bilinear interpolation, the two flat grounds at its ends give the grey levels on each side and the noise, and the edge is where the profile crosses the level half
 //! way between them, found between two samples by interpolation. The uncertainty is one standard deviation of that position: the noise of the grounds (with the rounding of the grey

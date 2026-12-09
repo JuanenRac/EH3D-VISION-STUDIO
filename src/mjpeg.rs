@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/mjpeg.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! A reader of the pictures of a motion JPEG frame that never trusts the bytes. It reads the baseline kind of JPEG (one scan or several, sequential, 8 bits, Huffman, with restart
 //! intervals; one component or three, any sampling from 1 to 4) and gives the brightness of the picture, which is what every search of the program works on. The colour components are
 //! read to find their place in the data and then thrown away.

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/capture.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The live camera chain from end to end on the simulated camera: the cameras are listed and opened from the configuration, a profile is applied, the calibration board is shown to the camera and
 //! a calibration is made from what it sees (with the ruler check that refuses a board that was printed at the wrong size), and a board that is off its place is put right by looking, moving and
 //! looking again. Everything here is `evidence = simulator`: nothing in it has seen a real camera, lens or board.

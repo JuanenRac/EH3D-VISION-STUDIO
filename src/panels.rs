@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/panels.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The panels of the window for the lens, the parts against their packages and the pictures that a big part needs. Each one is a method of `Window` that sets the status and keeps its result,
 //! so that all that the window decides is tested without a screen; `gui.rs` only draws it. The files that are written are named after the open picture and are never written over a file that
 //! is there unless `replace_output` says so.

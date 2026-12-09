@@ -4,6 +4,7 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Every code file carries the header of authorship with the mail of the author:** the name of the repository and the path of the file, the author with his mail and the licence; `tools/headers.py` writes it (`--write`) and `tools/ci_validate.py` fails on a code file without it.
 - **No raw control byte in the source (fix):** the check of `inspect_package` and its test held a NUL byte written as it is, which editors, diffs and some tools take for a binary file; it is now the escape `\0`, with the same meaning.
 - **Addresses of the documentation and of a private test network in the examples and tests:** the list of candidates of the discovery, the help of the server and the readings use `10.20.30.40` (a private address, which the discovery requires) instead of the address of a real machine.
 - **The validation of the repository refuses the address of a real machine of the workshop:** `tools/ci_validate.py` fails when a tracked file holds it, and asks for an address of the documentation range `192.0.2.0/24`.

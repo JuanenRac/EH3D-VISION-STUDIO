@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/viewport.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Zoom and pan of the picture in the window, in plain numbers: no screen is needed to test it. The picture is in pixels with the y axis down, like the screen.
 
 /// The smallest and the largest zoom, in screen pixels for each pixel of the picture.

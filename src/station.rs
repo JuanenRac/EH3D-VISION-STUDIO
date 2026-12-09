@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/station.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The station of the server: the `vision` plugin of EH3D-SERVER makes up the result of a camera program from the size and the hash of a picture and a seed, so that a program is tried
 //! against the whole chain (job, result, artifact) without a camera. This module builds the request of that plugin, reads what the job answers, and holds a port of the station
 //! ([`simulate`]) that the server in memory of this program ([`crate::server::SimServer`]) answers with, so that the tests of this program go through the same documents. The port

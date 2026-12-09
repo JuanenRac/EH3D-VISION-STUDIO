@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/product_pure.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Pure functions at their exact edges: the sizes of the ring marks, the angles, the lens, and the headers of a motion JPEG frame (codes that do not change, never a panic).
 
 use eh3d_vision_studio::lens::{distort2, undistort2};

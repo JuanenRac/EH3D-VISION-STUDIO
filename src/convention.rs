@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/convention.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The convention of a vision result that the server's `vision` plugin and the programs that look through a camera share: a JSON file named `vision-<kind>.json`, of format
 //! `application/json` and schema `eh3d.vision.result/1`, that says what picture it is about, what was found in it, in which units and with which evidence. This program writes its
 //! results in that shape (`document`) and can check any document against it (`validate`), so a result it keeps in the store of the server is read the same way as the one the

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/capture/mf.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The backend of Windows (Media Foundation), as a skeleton. The library is started and stopped here; listing the cameras and opening one need the COM interfaces of Media Foundation
 //! (`IMFActivate`, `IMFSourceReader`), which are not written yet, and say so with `backend_unsupported`. Only built with the feature `mfoundation` on Windows, and nothing has been run on a real
 //! camera.

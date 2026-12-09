@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/points.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The files of points: one point per line as `x,y` in millimetres, with blank lines and lines that start with `#` left out.
 
 /// A finite number, or an error that names what it is for.

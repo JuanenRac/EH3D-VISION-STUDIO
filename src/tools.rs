@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/tools.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The tools of the side panel that work on the picture of the window: the picture with its uneven light taken out, the squares and the crosses, the parts in millimetres, the report of
 //! the folder and the scale from the pitch of a target. Each one is a method of `Window` that sets the status and keeps its result, so that all that the window decides is tested without
 //! a screen; `gui.rs` only draws it.

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/capture/mod.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! A live camera behind one trait. A backend lists the cameras by name with an identifier that does not change between runs, says which formats each one gives (YUYV, MJPEG, RGB, grey),
 //! opens one at a format, hands over frames with a counter and the original bytes, and answers for each property (exposure, focus, gain, white balance, zoom...) with its range or with "this
 //! camera has no such thing". The backend of Windows, the one of V4L2 and the one of libcamera are thin and sit behind features that are off by default; the backend that is always there is the

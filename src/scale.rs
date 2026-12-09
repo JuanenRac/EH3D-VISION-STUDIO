@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/scale.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! From pixels to millimetres: the scale of the camera from a mark of a known size, the machine axes (y goes up, the image goes down) and the radial distortion of the lens.
 
 #[derive(Debug, Clone, Copy, PartialEq)]

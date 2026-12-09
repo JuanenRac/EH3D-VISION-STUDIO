@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/server.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The way to the EH3D server: this program can keep what it measures (the quality of a picture, the offset of a picked part, the rows of pads, the difference of two pictures, the
 //! polarity of a part, the footprint of a pad, the map of sharpness) on the server of the machine it is on and read the values of its configuration file from the server, so that the
 //! machine and the program agree. The address, the token of the program and the id of the machine are in the configuration file with the same keys the other programs of the suite use

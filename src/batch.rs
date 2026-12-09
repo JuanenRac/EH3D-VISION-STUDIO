@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/batch.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! A folder of pictures at once: every PNG and PGM file of the folder is read within the size limit, the marks are searched for, and one line per picture says how it went (the number of
 //! marks, their mean and lowest score, their mean diameter, or the code of what went wrong). The report is a CSV file that other tools and spreadsheets read.
 

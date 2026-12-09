@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/charuco/solve.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The calibration from the corners of the board that were found. The same corners are fitted three ways: a full projective map (a homography), an affine map and a similarity (a turn, a
 //! shift and one scale). When the camera looks straight down at a flat board, no lens error and a pixel that is square, the three agree on the scale; when they do not, the camera is tilted,
 //! the lens bends the picture, or a corner was taken for another, and the size of the disagreement is the measure of how far the calibration can be trusted. Two more checks stand against

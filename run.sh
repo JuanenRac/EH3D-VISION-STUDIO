@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+# =============================================================================
+# EH3D-VISION-STUDIO - run.sh
+# Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+# GPL-3.0-or-later - see LICENSE
+# =============================================================================
 # Runs eh3d-vision with its sample. Extra arguments replace the sample: ./run.sh [ARGUMENTS]
 set -u
 cd "$(dirname "$0")"

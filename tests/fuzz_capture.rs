@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/fuzz_capture.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Random input with a fixed seed for the live camera, the readers of frame formats, the calibration file and the alignment of a board. Whatever is put in must never panic, and what comes out must
 //! make sense: a reader that says yes gives a picture of the size it says, an identifier that is read is written back the same, a calibration file that is read passes its checks, a camera that
 //! fails in a random way gives errors with known codes and a counter that never goes back, and an alignment never moves further than its limits whatever the stage does. The generator reads no

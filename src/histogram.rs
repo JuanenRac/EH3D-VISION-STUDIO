@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/histogram.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The histogram of a picture and the thresholds that three classic methods pick from it, so that the person can see whether the automatic threshold of the search for marks (the one of Otsu)
 //! is a sound choice for this picture: Otsu (the cut that best separates two groups of grey levels), isodata (the cut half way between the means of the two groups it makes) and triangle
 //! (the cut where the histogram leaves its main peak farthest from the straight line that joins the peak to the end of the tail). When the three agree and the groups are well separated the

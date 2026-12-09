@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/browse.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The list of files of the window that opens a file: the folder being looked at, its sub-folders first and then the files of the kinds the program reads. It only reads folders, so it is
 //! tested without a screen.
 

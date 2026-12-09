@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/capture/settle.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Waiting for the picture to be new. After the light, the exposure or the position changes, the frames that were already made (and the ones a driver keeps in a queue) show the old state. The
 //! wait here is by frames and not by seconds: the frames up to the counter at the moment of the change are thrown away, then `capture_settle_frames` more, and the next one is the one that
 //! is used. `measure_latency` finds out how many frames pass between a change and the picture that shows it.

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/cross.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Cross-shaped fiducial marks (a plus sign, with its arms along the axes of the picture): the picture is cut in dark and light, the connected spots are measured, and the ones whose
 //! shape is a cross are kept. A spot is a cross when its box is square, its area is what two arms of one width give, the middle row and the middle column of the box are full, and the four
 //! corners of the box are empty. The centre of a cross is the centre of its pixels, so it is as good as the centre of a disc.

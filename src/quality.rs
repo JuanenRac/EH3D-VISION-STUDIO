@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/quality.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Whether a picture is good enough to measure from: not flat, not too dark, not too bright and, when asked, not blurred. The sharpness is the variance of the Laplacian (the sum of the four
 //! neighbours minus four times the pixel): the sharper the edges, the larger it is. Only grey levels are looked at, so it works on any picture and on the pictures of the simulated camera;
 //! the values that tell a good picture from a bad one depend on the camera and the lens, so they are in the configuration file.

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/shot_sample.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The samples of the repository are what the pictures of the window show: they must open in the window of a picture, which starts from the default values.
 
 use eh3d_vision_studio::config::Config;

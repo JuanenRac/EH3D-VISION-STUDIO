@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/correlate.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Fiducial marks found by correlation with a template: a disc of the wanted diameter is slid over the picture and, at every place, the normalised cross-correlation of the grey
 //! levels under it with the disc is worked out (a number from -1 to 1 that does not change when the light is brighter or the contrast is lower). The places where it is high are the
 //! marks. This finds a mark that the search by threshold loses (a mark on a board whose light is uneven, a mark that touches a track of nearly the same grey) at the cost of needing the

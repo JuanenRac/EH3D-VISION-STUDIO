@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/limit.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Reading a file with a limit of size: the command line reads a picture or a file of points only when it is not larger than `max_file_mib` of the configuration file, so that a
 //! file by mistake does not fill the memory. Every refusal starts with a code that does not change (`file_too_large`, `file_unreadable`, `file_not_text`).
 

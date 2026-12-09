@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/reference.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! A picture compared with a reference picture of the same size through a mask of tolerance: where the picture may differ from the reference by more than the general tolerance (a label that
 //! changes from one part to the next, a bright reflection, the place of a hand) the mask says so, and where it must not be looked at the mask says that too. This is the check of a board
 //! or a part against a good one; `diff` compares two pictures with a single threshold everywhere.

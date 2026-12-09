@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - build.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Puts the icon and the version information of the program into the Windows executable.
 //! On every other target nothing happens, and a missing icon or resource compiler only gives a warning.
 

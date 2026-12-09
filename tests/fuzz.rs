@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/fuzz.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Random input with a fixed seed: whatever is put in (pictures of any size and grey levels, corners anywhere, text that is almost a configuration file or a JSON object or an HTTP answer)
 //! must never panic, and what comes out must make sense. The generator reads no clock, so a failure comes back the same way and says its seed and its round.
 

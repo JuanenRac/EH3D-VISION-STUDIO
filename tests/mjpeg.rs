@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/mjpeg.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The reader of motion JPEG frames (`mjpeg`): pictures coded by a small coder of the test (baseline, with its own tables, one or three components, restart intervals) are read back within a
 //! step or two of a grey level, and a frame that is cut at every place, has a byte changed, a marker put where none can be, a size of billions of pixels or only noise is an error with a
 //! code that does not change and never a panic or an allocation without a limit. The seed is fixed.

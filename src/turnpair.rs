@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/turnpair.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Pairing the marks that the camera found with the marks of the design when the board lies turned by any angle, or when a mark is missing or an extra speck was found. The pairing by
 //! place (`align::pair_nearest`) is exact when the board is nearly where the design says and refuses what it cannot pair; this one tries every way two marks of the design can be two
 //! marks that were found, works out the turn and the shift that each way implies, and keeps the way that explains most marks within the tolerance.

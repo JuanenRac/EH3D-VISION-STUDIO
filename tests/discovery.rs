@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/discovery.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Whatever answers on the network, the list of candidates for the server is short, written once, well formed and local, and it is the same whoever answered first. The answers are made
 //! here from a generator with a fixed seed that reads no clock, and by a scripted resolver that stands in for the network; with the feature `mdns` the packets of the resolver of the suite
 //! are also cut, mutated and invented. No real network was asked.

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/capture/v4l2.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The backend of Linux (V4L2), as a skeleton. It lists the cameras by asking the kernel (`QUERYCAP`, `ENUM_FMT`, `ENUM_FRAMESIZES`, `ENUM_FRAMEINTERVALS`) and cleans the lists the way the
 //! other backends are cleaned; opening a camera for frames is not written yet and says so with `backend_unsupported`. Only built with the feature `v4l2` on Linux, and nothing has been run
 //! on a real camera.

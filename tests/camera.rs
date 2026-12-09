@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/camera.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The commands `edge`, `histogram`, `refcheck`, `lens --residuals` and the commands `server check`, `server discover` and `server send fiducials|focus|blobs`, run as a program on pictures that
 //! the tests draw: what they print, what they write, their exit codes and what they refuse.
 

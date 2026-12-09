@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/capture/sim.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The simulated camera. It draws what a camera over a board would see (fiducial marks that a known turn and shift put in place, a calibration picture, or a flat field), packs the frame in the
 //! format that was asked for (YUYV, motion JPEG in a stored form, RGB or grey) and reads it back through the same readers a real camera goes through. It fails on purpose: the camera that is
 //! unplugged, black frames, the same frame again and again, a frame that is cut or has the wrong size, frames that are lost, and a delay of some frames between a change and the picture

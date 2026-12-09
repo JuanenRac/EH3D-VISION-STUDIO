@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/footprint.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The footprint of the pads of a part: every pad of a picture is measured (its centre and its two sides in millimetres, as `measure` does) and judged on its own against the size the design
 //! gives, with a tolerance in millimetres, so that a pad that is too small (paste or copper that did not print), too big (a bridge in the making) or missing is told apart from one that is
 //! right. `pads` judges the pitch of a row; this judges each pad.

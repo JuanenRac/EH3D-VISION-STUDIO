@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/lightfuzz.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The check of the light, the search for the holes of a tape and the card of calibration against pictures and settings of every kind, with a fixed seed: whatever is asked, the answer is a
 //! report whose numbers are inside their ranges or an error with a code (or the reason of a setting), never a panic, and a picture with a hole in its data or numbers that are not numbers
 //! are refused. The pictures that the reports are about are drawn by the tests.

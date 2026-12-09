@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/pairing.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The marks of a board turned by any angle, with one missing and some specks extra, are paired with the design as the truth that drew them says, and whatever points are put in the pairing
 //! never panics. The designs, the turns, the noise and the order come from a generator with a fixed seed that reads no clock, so a failure comes back the same way and says its seed and
 //! its round. Only drawn boards: no photograph of a real board has been used.

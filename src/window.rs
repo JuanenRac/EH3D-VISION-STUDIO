@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/window.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The state of the window without a screen: the picture, the marks found in it, the scale, the distortion of the lens, the design and the alignment. Everything the window does is decided
 //! here, in code that is tested; the file `gui.rs` (built with the `gui` feature) only draws this state and passes on what the person does.
 

@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/train.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Training a mark from examples: a person cuts one or more rectangles around the same mark out of a picture, and the program keeps their average as the template of that mark. The
 //! template is then slid over a picture (and, when asked, turned a step at a time) and the places where the normalised correlation of the grey levels is high are the marks, each with
 //! its place to a fraction of a pixel, its angle and its score. This is for a mark that is none of the shapes the library knows (a logo, a letter, a pattern of the maker of the board).

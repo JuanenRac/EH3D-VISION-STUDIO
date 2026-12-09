@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/ring.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Ring marks: a round mark with a hole in it (a donut), of one size or of two. The spots of the picture are cut as for the other marks; a spot is a ring when its pixels all lie in a band
 //! between an inner and an outer radius around its centre, the band is full all the way round (a ring with a gap is not a ring), the hole is wide enough and not too wide, and the
 //! outline is round. The two sizes are told apart by a diameter that is given or found from the diameters themselves: when they fall in two groups with a clear gap between them, the

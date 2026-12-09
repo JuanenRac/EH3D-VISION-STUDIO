@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/inspect.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The inspection of a part: the size that was measured in a picture (`measure::measure_parts`) is compared with the size that the package of the part should have, from a table in a
 //! plain CSV file, and each part gets a verdict. The table has one line per package: `package`, `body_long_mm` and `body_short_mm`, and optionally `tolerance_mm` for the packages that
 //! need another tolerance than the one asked for. A part passes when its length and its width are within the tolerance of the body, and, when a limit is given, its turn is within it.

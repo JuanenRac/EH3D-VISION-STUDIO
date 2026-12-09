@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/job.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! The report of a folder as a job that runs in a thread of its own, so that the window keeps answering while the pictures are read: it counts the pictures done, it can be cancelled
 //! between two pictures and it hands the result over once. Nothing here knows the window or draws anything; `Window` starts it, asks it how far it is and writes the report.
 

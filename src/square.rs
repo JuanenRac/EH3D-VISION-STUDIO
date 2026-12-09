@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - src/square.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Square marks and cross marks turned by any angle. The spots of the picture are cut as for the other marks; for each spot the direction of its four-fold symmetry is worked out from the
 //! fourth moment of its pixels (a square and a cross both repeat every 90 degrees, so that is all there is to find), and the shape is then judged in that frame: a square fills its box and
 //! its box is square, a cross has two arms of one width, the middle bands full and the four corners of its box empty. A disc, a ring, a rectangle that is not a square and a spot cut by

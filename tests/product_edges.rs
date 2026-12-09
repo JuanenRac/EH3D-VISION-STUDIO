@@ -1,3 +1,8 @@
+// =============================================================================
+// EH3D-VISION-STUDIO - tests/product_edges.rs
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
+// =============================================================================
 //! Edge cases of the parts that read text and numbers: the configuration file, what the server keeps and sends, the texts of the window, the files of points and parts, the table of
 //! packages and its verdicts, the fit of a board, the scale, the zoom of the picture and the plan of the pictures of a big part. Nothing here needs a camera, a screen or a network.
 
