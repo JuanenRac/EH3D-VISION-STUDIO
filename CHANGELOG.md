@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.1.8] - Addresses for examples only and no raw control byte in the source
+
 - **The validation of the repository runs the check of the header of authorship:** when the repository has `tools/headers.py`, `tools/ci_validate.py` runs it with the other checks.
 - **Every code file carries the header of authorship with the mail of the author:** the name of the repository and the path of the file, the author with his mail and the licence; `tools/headers.py` writes it (`--write`) and `tools/ci_validate.py` fails on a code file without it.
 - **No raw control byte in the source (fix):** the check of `inspect_package` and its test held a NUL byte written as it is, which editors, diffs and some tools take for a binary file; it is now the escape `\0`, with the same meaning.
