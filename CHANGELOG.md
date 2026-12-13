@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **No workflow runs on a timer any more:** the scheduled triggers (and the notice sent to the central dashboard, where there was one) are removed, so GitHub Actions only works on the software of this repository when it changes or when a person starts it.
+
 ## [0.1.8] - Addresses for examples only and no raw control byte in the source
 
 - **The validation of the repository runs the check of the header of authorship:** when the repository has `tools/headers.py`, `tools/ci_validate.py` runs it with the other checks.
