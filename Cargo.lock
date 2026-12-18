@@ -593,7 +593,7 @@ dependencies = [
 
 [[package]]
 name = "eh3d-common"
-version = "0.4.8"
+version = "0.4.9"
 dependencies = [
  "chrono",
  "eh3d-container",
@@ -660,7 +660,7 @@ dependencies = [
 
 [[package]]
 name = "eh3d-vision-studio"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "eframe",
  "eh3d-image",
