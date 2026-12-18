@@ -190,7 +190,7 @@ eh3d-vision server health|config|discover|check|detect|send KIND ... [--address 
 eh3d-vision-gui [IMAGE] [DESIGN.csv]   the window (a build with --features gui); on Windows it opens with no console
 ```
 
-コマンド `train`、`locate`、`pair`、`light-check`、`tape-locate` は、完了すれば終了コード 0、実行できなければ 1（誤ったオプション、読み書きできないファイル、超過した上限）、実行したが検証に合格しなければ 2 で終わります。
+コマンド `train`、`locate`、`pair`、`light-check`、`tape-locate` は、完了したときは終了コード 0、チェックに合格しなかった場合や実行できなかった場合（読み書きできないファイル、超過した上限）は 1、使い方が誤っていた場合（未知のオプション、意味のない値、足りない値）は 2 で終了します。ほかのコマンドも、正常は 0、失敗は 1、誤った使い方は 2 で終了します。
 
 ## ⚙️ 設定
 

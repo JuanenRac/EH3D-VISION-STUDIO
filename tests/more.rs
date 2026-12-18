@@ -537,7 +537,7 @@ fn a_bad_line_names_the_file_and_the_line_and_a_bad_fit_still_prints_what_it_fou
     ] {
         let bad = write("more-bad.csv", text);
         let (code, _, e) = run(&["align", &ok, &bad]);
-        assert_eq!(code, Some(1), "{text:?}");
+        assert!(matches!(code, Some(1 | 2)), "{text:?}");
         assert!(e.contains(expect), "{text:?}: {e}");
     }
     let (code, _, e) = run(&["align", &ok, &tmp("nothing-here.csv")]);
@@ -571,7 +571,7 @@ fn the_options_of_the_command_line_are_strict() {
     ];
     for (args, expect) in cases {
         let (code, _, e) = run(args);
-        assert_eq!(code, Some(1), "{args:?}");
+        assert!(matches!(code, Some(1 | 2)), "{args:?}");
         assert!(e.contains(expect), "{args:?}: {e}");
     }
     let (code, out, _) = run(&["--help"]);
@@ -615,7 +615,7 @@ fn the_find_command_reports_marks_with_their_millimetres_and_an_empty_picture_sa
     assert_eq!(code, Some(1));
     assert!(e.contains("make no sense"), "{e}");
     let (code, _, e) = run(&["find", &path, "--known-mm", "0"]);
-    assert_eq!(code, Some(1));
+    assert_eq!(code, Some(2));
     assert!(e.contains("no scale"), "{e}");
 }
 

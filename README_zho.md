@@ -190,7 +190,7 @@ eh3d-vision server health|config|discover|check|detect|send KIND ... [--address 
 eh3d-vision-gui [IMAGE] [DESIGN.csv]   the window (a build with --features gui); on Windows it opens with no console
 ```
 
-命令 `train`、`locate`、`pair`、`light-check` 和 `tape-locate` 完成时退出码为 0，无法执行时为 1（选项错误、无法读写的文件、超出限制），已执行但检查未通过时为 2。
+命令 `train`、`locate`、`pair`、`light-check` 和 `tape-locate` 完成时以退出码 0 结束；检查未通过或无法执行（无法读取或写入的文件、超出的限制）时为 1；使用错误（未知选项、没有意义或缺失的值）时为 2；其他命令同样以 0 表示完成、1 表示失败、2 表示使用错误。
 
 ## ⚙️ 配置
 

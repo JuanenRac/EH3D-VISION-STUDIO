@@ -124,7 +124,7 @@ const HELP: &str = "eh3d-vision: fiducials in a camera image
 
 IMAGE is a PNG or a PGM file. The CSV files have one point per line: x,y in millimetres, in the same order in both files.
 
-Exit codes: 0 done; 1 the command could not be carried out (a wrong option, a file that cannot be read or written, a limit passed); 2 (train, locate, pair, light-check, tape-locate) it was carried out and its check was not passed.
+Exit codes: 0 done; 1 a check that was not passed (train, locate, pair, light-check, tape-locate) or a command that could not be carried out (a file that cannot be read or written, a limit passed); 2 a wrong use (an unknown command or option, a value that makes no sense or one that is missing).
 
 Examples (the tests run these lines on small pictures of their own):
   eh3d-vision train scene.pgm --rect 20,20,16,16 --output mark.eh3dmark
@@ -2099,13 +2099,13 @@ fn main() -> ExitCode {
         .first()
         .filter(|c| verbs::COMMANDS.contains(&c.as_str()))
     {
-        // these commands tell a check that was not passed (2) from a command that could not be carried out (1)
+        // a check that was not passed and a command that could not be carried out end with 1, a wrong use with 2
         return match verbs::run(cmd, args[1..].to_vec()) {
             Ok(0) => ExitCode::SUCCESS,
             Ok(n) => ExitCode::from(n),
             Err(e) => {
                 eprintln!("error: {e}");
-                ExitCode::from(1)
+                ExitCode::from(exit_code(&e))
             }
         };
     }
@@ -2113,7 +2113,27 @@ fn main() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("error: {e}");
-            ExitCode::from(1)
+            ExitCode::from(exit_code(&e))
         }
+    }
+}
+
+/// The exit code of the convention of the suite for an error: 2 when the command line was used wrongly (an unknown command or option, a value that does not make
+/// sense or one that is missing; told by the words of the message, so the English ones) and 1 for a failure of the work (a file that cannot be read or written).
+fn exit_code(message: &str) -> u8 {
+    const USAGE: [&str; 8] = [
+        "unknown ",
+        "(see help)",
+        "unexpected argument",
+        " needs ",
+        "is not a number",
+        " must be ",
+        "has no value",
+        "is given twice",
+    ];
+    if USAGE.iter().any(|m| message.contains(m)) {
+        2
+    } else {
+        1
     }
 }

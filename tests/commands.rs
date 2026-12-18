@@ -146,7 +146,7 @@ fn correlate_refuses_what_makes_no_sense() {
         vec!["correlate", "missing.pgm"],
     ] {
         let o = run(&dir, &args);
-        assert_eq!(o.status.code(), Some(1), "{args:?}");
+        assert!(matches!(o.status.code(), Some(1 | 2)), "{args:?}");
         assert!(err(&o).starts_with("error:"), "{args:?}: {}", err(&o));
     }
 }
@@ -289,7 +289,7 @@ fn rectify_refuses_bad_corners_sizes_and_missing_options() {
         ],
     ] {
         let o = run(&dir, &args);
-        assert_eq!(o.status.code(), Some(1), "{args:?}");
+        assert!(matches!(o.status.code(), Some(1 | 2)), "{args:?}");
         assert!(!dir.join("x.pgm").exists(), "{args:?} wrote a file");
     }
 }
@@ -365,7 +365,7 @@ fn pads_needs_the_scale_three_pads_and_a_picture() {
         vec!["pads", &row, "--mm-per-px", "0.04", "--format", "xml"],
     ] {
         let o = run(&dir, &args);
-        assert_eq!(o.status.code(), Some(1), "{args:?}");
+        assert!(matches!(o.status.code(), Some(1 | 2)), "{args:?}");
     }
     let o = run(&dir, &["pads", &two, "--mm-per-px", "0.04"]);
     assert!(err(&o).contains("few_pads"));
@@ -439,7 +439,7 @@ fn diff_refuses_pictures_of_different_sizes_and_bad_options() {
         vec!["diff", &a, "missing.pgm"],
     ] {
         let o = run(&dir, &args);
-        assert_eq!(o.status.code(), Some(1), "{args:?}");
+        assert!(matches!(o.status.code(), Some(1 | 2)), "{args:?}");
     }
     // the mask is never written over a file without --replace
     assert!(run(&dir, &["diff", &a, &a, "--mask", "m.pgm"])
@@ -615,7 +615,7 @@ fn server_commands_refuse_what_cannot_work_without_asking_the_network() {
     assert!(err(&o).contains("server_address is not set"), "{}", err(&o));
     // bad values of the file or of the options
     let o = run(&dir, &["server", "health", "--address", "nohost"]);
-    assert_eq!(o.status.code(), Some(1));
+    assert_eq!(o.status.code(), Some(2));
     assert!(
         err(&o).contains("server_address must be host:port"),
         "{}",
@@ -650,7 +650,7 @@ fn server_commands_refuse_what_cannot_work_without_asking_the_network() {
         vec!["server", "--address", "127.0.0.1:9", "health", "extra"],
     ] {
         let o = run(&dir, &args);
-        assert_eq!(o.status.code(), Some(1), "{args:?}");
+        assert!(matches!(o.status.code(), Some(1 | 2)), "{args:?}");
     }
     // a machine is needed for the routes of the machine
     let o = run(&dir, &["server", "config", "--address", "127.0.0.1:9"]);

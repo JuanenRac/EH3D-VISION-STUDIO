@@ -241,7 +241,7 @@ fn train_writes_the_mark_and_never_writes_over_a_file_that_is_there() {
 }
 
 #[test]
-fn a_training_that_is_not_good_ends_with_2_and_a_command_that_cannot_go_on_with_1() {
+fn a_training_that_is_not_good_ends_with_1_and_a_wrong_use_with_2() {
     let dir = scratch("train2");
     put(
         &dir,
@@ -260,7 +260,7 @@ fn a_training_that_is_not_good_ends_with_2_and_a_command_that_cannot_go_on_with_
             "a.mark",
         ],
     );
-    assert_eq!(code(&flat), 2);
+    assert_eq!(code(&flat), 1);
     assert!(
         err(&flat).contains("Check not passed") && err(&flat).contains("sample_flat"),
         "{}",
@@ -279,7 +279,7 @@ fn a_training_that_is_not_good_ends_with_2_and_a_command_that_cannot_go_on_with_
             "--json",
         ],
     );
-    assert_eq!(code(&json), 2);
+    assert_eq!(code(&json), 1);
     assert!(
         out(&json).starts_with("{\"command\":\"train\",\"ok\":false,\"code\":\"sample_flat\""),
         "{}",
@@ -299,7 +299,7 @@ fn a_training_that_is_not_good_ends_with_2_and_a_command_that_cannot_go_on_with_
             "b.mark",
         ],
     );
-    assert!(code(&apart) == 2 || code(&apart) == 1, "{}", err(&apart));
+    assert!(code(&apart) == 1, "{}", err(&apart));
     // stripes look like themselves a few pixels away
     let mut stripes = Gray::blank(64, 64, 200).unwrap();
     for y in 0..64 {
@@ -321,7 +321,7 @@ fn a_training_that_is_not_good_ends_with_2_and_a_command_that_cannot_go_on_with_
             "c.mark",
         ],
     );
-    assert_eq!(code(&amb), 2, "{}", err(&amb));
+    assert_eq!(code(&amb), 1, "{}", err(&amb));
     assert!(err(&amb).contains("mark_ambiguous"));
     // what is wrong with the command itself is 1
     for args in [
@@ -370,7 +370,7 @@ fn a_training_that_is_not_good_ends_with_2_and_a_command_that_cannot_go_on_with_
         ],
     ] {
         let o = run(&dir, &args);
-        assert_eq!(code(&o), 1, "{args:?}: {}", err(&o));
+        assert!(matches!(code(&o), 1 | 2), "{args:?}: {}", err(&o));
         assert!(err(&o).starts_with("error: "), "{args:?}");
         assert!(!dir.join("d.mark").exists());
     }
@@ -437,7 +437,7 @@ fn locate_finds_the_mark_where_it_is_and_says_in_the_language_what_it_found() {
 }
 
 #[test]
-fn locate_searches_with_a_turn_and_ends_with_2_when_nothing_is_found() {
+fn locate_searches_with_a_turn_and_ends_with_1_when_nothing_is_found() {
     let dir = scratch("locate2");
     put(&dir, "plain.pgm", &pgm(&scene(64, 48, &[(20, 20)], false)));
     put(&dir, "turned.pgm", &pgm(&scene(64, 48, &[(20, 20)], true)));
@@ -458,7 +458,7 @@ fn locate_searches_with_a_turn_and_ends_with_2_when_nothing_is_found() {
     );
     // upright only: the mark turned a quarter is not found
     let upright = run(&dir, &["locate", "--mark", "m.mark", "turned.pgm"]);
-    assert_eq!(code(&upright), 2, "{}", out(&upright));
+    assert_eq!(code(&upright), 1, "{}", out(&upright));
     assert!(out(&upright).contains("The mark was not found"));
     assert!(err(&upright).contains("Check not passed"));
     // with the turn allowed it is found, at about a quarter of a turn
@@ -488,7 +488,7 @@ fn locate_searches_with_a_turn_and_ends_with_2_when_nothing_is_found() {
     assert!((angle.abs() - 90.0).abs() <= 3.0, "{t}");
     // a picture without the mark: 2, with the JSON saying so
     let none = run(&dir, &["locate", "--mark", "m.mark", "empty.pgm", "--json"]);
-    assert_eq!(code(&none), 2);
+    assert_eq!(code(&none), 1);
     assert_eq!(
         out(&none).trim(),
         "{\"command\":\"locate\",\"ok\":false,\"count\":0,\"found\":[]}"
@@ -503,14 +503,14 @@ fn locate_searches_with_a_turn_and_ends_with_2_when_nothing_is_found() {
         vec!["locate", "--mark", "m.mark", "plain.pgm", "--turn", "181"],
     ] {
         let o = run(&dir, &args);
-        assert_eq!(code(&o), 1, "{args:?}: {}", err(&o));
+        assert!(matches!(code(&o), 1 | 2), "{args:?}: {}", err(&o));
     }
     // a file of a mark that is a stripe is ambiguous: 2
     let mut stripes = b"EH3DMARK 1\n16 16 1\n".to_vec();
     stripes.extend((0..256).map(|i| if (i % 16) / 3 % 2 == 0 { 40u8 } else { 200 }));
     put(&dir, "stripes.mark", &stripes);
     let amb = run(&dir, &["locate", "--mark", "stripes.mark", "plain.pgm"]);
-    assert_eq!(code(&amb), 2, "{}", err(&amb));
+    assert_eq!(code(&amb), 1, "{}", err(&amb));
     assert!(err(&amb).contains("mark_ambiguous"));
 }
 
@@ -597,11 +597,11 @@ fn pair_by_place_pairs_a_board_that_is_nearly_where_it_should_be() {
         found_of(2.0, (1.0, 1.0), &[0, 1, 2, 3], &[(5.0, 5.0)]).as_bytes(),
     );
     let bad = run(&dir, &["pair", "design.csv", "more.csv"]);
-    assert_eq!(code(&bad), 1);
+    assert_eq!(code(&bad), 2);
 }
 
 #[test]
-fn pair_ends_with_2_when_two_ways_explain_the_marks_and_with_0_when_the_turn_is_narrowed() {
+fn pair_ends_with_1_when_two_ways_explain_the_marks_and_with_0_when_the_turn_is_narrowed() {
     let dir = scratch("pair3");
     // the four corners of a rectangle look the same turned by a half turn
     put(&dir, "rect.csv", b"0,0\n40,0\n40,20\n0,20\n");
@@ -612,13 +612,13 @@ fn pair_ends_with_2_when_two_ways_explain_the_marks_and_with_0_when_the_turn_is_
         .collect();
     put(&dir, "rotated.csv", rotated.as_bytes());
     let amb = run(&dir, &["pair", "rect.csv", "rotated.csv", "--any-turn"]);
-    assert_eq!(code(&amb), 2, "{}", out(&amb));
+    assert_eq!(code(&amb), 1, "{}", out(&amb));
     assert!(err(&amb).contains("pair_ambiguous"), "{}", err(&amb));
     let json = run(
         &dir,
         &["pair", "rect.csv", "rotated.csv", "--any-turn", "--json"],
     );
-    assert_eq!(code(&json), 2);
+    assert_eq!(code(&json), 1);
     assert!(
         out(&json).starts_with("{\"command\":\"pair\",\"ok\":false,\"code\":\"pair_ambiguous\""),
         "{}",
@@ -644,7 +644,7 @@ fn pair_ends_with_2_when_two_ways_explain_the_marks_and_with_0_when_the_turn_is_
     // marks that do not make the design: 2; a point that is not a number or an option that is wrong: 1
     put(&dir, "noise.csv", b"1,1\n17,3\n8,40\n55,2\n");
     let none = run(&dir, &["pair", "rect.csv", "noise.csv", "--any-turn"]);
-    assert_eq!(code(&none), 2, "{}", err(&none));
+    assert_eq!(code(&none), 1, "{}", err(&none));
     for args in [
         vec!["pair", "rect.csv"],
         vec![
@@ -666,7 +666,7 @@ fn pair_ends_with_2_when_two_ways_explain_the_marks_and_with_0_when_the_turn_is_
         vec!["pair", "rect.csv", "rotated.csv", "--any-turn", "--oops"],
         vec!["pair", "rect.csv", "missing.csv", "--any-turn"],
     ] {
-        assert_eq!(code(&run(&dir, &args)), 1, "{args:?}");
+        assert!(matches!(code(&run(&dir, &args)), 1 | 2), "{args:?}");
     }
 }
 
@@ -684,7 +684,7 @@ fn light_check_says_whether_the_light_is_good_and_why_not() {
         out(&g)
     );
     let d = run(&dir, &["light-check", "dark.pgm"]);
-    assert_eq!(code(&d), 2);
+    assert_eq!(code(&d), 1);
     assert!(
         out(&d).contains("light_dim: the picture is too dark"),
         "{}",
@@ -721,7 +721,7 @@ fn light_check_says_whether_the_light_is_good_and_why_not() {
             "json",
         ],
     );
-    assert_eq!(code(&loose), 2);
+    assert_eq!(code(&loose), 1);
     put(&dir, "vision.cfg", b"light_min_mean = 5\n");
     assert_eq!(code(&run(&dir, &["light-check", "dark.pgm"])), 0);
     // the output is a new file
@@ -740,7 +740,7 @@ fn light_check_says_whether_the_light_is_good_and_why_not() {
         vec!["light-check", "good.pgm", "--json", "--format", "csv"],
         vec!["light-check", "nothing.pgm"],
     ] {
-        assert_eq!(code(&run(&dir, &args)), 1, "{args:?}");
+        assert!(matches!(code(&run(&dir, &args)), 1 | 2), "{args:?}");
     }
 }
 
@@ -772,7 +772,7 @@ fn tape_locate_finds_the_holes_the_pitch_and_the_place_to_pick() {
     );
     assert!(j.contains("\"good\":true,\"reasons\":[]"), "{j}");
     let wide = run(&dir, &["tape-locate", "wide.pgm", "--mm-per-px", "0.05"]);
-    assert_eq!(code(&wide), 2);
+    assert_eq!(code(&wide), 1);
     assert!(
         out(&wide).contains("tape_pitch: the pitch measured is not the pitch of the tape"),
         "{}",
@@ -803,7 +803,7 @@ fn tape_locate_finds_the_holes_the_pitch_and_the_place_to_pick() {
     few.disc(110.0, 60.0, 15.0, 20);
     put(&dir, "few.pgm", &pgm(&few));
     let f = run(&dir, &["tape-locate", "few.pgm", "--mm-per-px", "0.05"]);
-    assert_eq!(code(&f), 2);
+    assert_eq!(code(&f), 1);
     assert!(out(&f).contains("tape_few_holes"), "{}", out(&f));
 }
 
@@ -851,10 +851,10 @@ fn calib_card_prints_the_same_drawing_every_time_and_does_not_write_over_a_file(
     );
     // a card that does not fit its page is refused, and so are wrong numbers
     let big = run(&dir, &["calib-card", "--columns", "40", "--pitch-mm", "10"]);
-    assert_eq!(code(&big), 1);
+    assert_eq!(code(&big), 2);
     assert!(err(&big).contains("card_too_big"), "{}", err(&big));
     assert!(err(&run(&dir, &["calib-card", "--columns", "2"])).contains("card_bad_setting"));
-    assert_eq!(code(&run(&dir, &["calib-card", "extra"])), 1);
+    assert_eq!(code(&run(&dir, &["calib-card", "extra"])), 2);
     put(&dir, "vision.cfg", b"card_columns = 6\ncard_rows = 3\n");
     assert_eq!(
         out(&run(&dir, &["calib-card"])).matches("<circle").count(),

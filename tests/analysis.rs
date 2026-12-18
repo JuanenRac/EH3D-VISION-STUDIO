@@ -132,7 +132,7 @@ fn orientation_takes_the_scale_and_the_limits_from_the_file_and_refuses_what_mak
     let dir = scratch("orientation_cfg");
     let left = write(&dir, "left.pgm", &marked_part(true));
     let o = run(&dir, &["orientation", &left]);
-    assert_eq!(o.status.code(), Some(1));
+    assert_eq!(o.status.code(), Some(2));
     assert!(
         err(&o).contains("orientation needs the scale"),
         "{}",
@@ -162,7 +162,7 @@ fn orientation_takes_the_scale_and_the_limits_from_the_file_and_refuses_what_mak
         vec!["orientation", &left, "extra.pgm"],
         vec!["orientation", &left, "--nonsense"],
     ] {
-        assert_eq!(run(&dir, &args).status.code(), Some(1), "{args:?}");
+        assert!(matches!(run(&dir, &args).status.code(), Some(1 | 2)), "{args:?}");
     }
 }
 
@@ -312,7 +312,7 @@ fn footprint_refuses_what_it_cannot_judge() {
             "0",
         ],
     ] {
-        assert_eq!(run(&dir, &args).status.code(), Some(1), "{args:?}");
+        assert!(matches!(run(&dir, &args).status.code(), Some(1 | 2)), "{args:?}");
     }
     let empty = write(&dir, "empty.pgm", &pgm(40, 40, &[200; 1600]));
     let o = run(
@@ -412,7 +412,7 @@ fn sharpmap_refuses_a_picture_too_small_for_its_cells_and_bad_options() {
         vec!["sharpmap", &even, "--format", "html"],
         vec!["sharpmap"],
     ] {
-        assert_eq!(run(&dir, &args).status.code(), Some(1), "{args:?}");
+        assert!(matches!(run(&dir, &args).status.code(), Some(1 | 2)), "{args:?}");
     }
     let flat = write(&dir, "flat.pgm", &pgm(64, 64, &[128; 4096]));
     let o = run(&dir, &["sharpmap", &flat]);
@@ -484,12 +484,12 @@ fn board_takes_the_pitch_from_the_file_and_refuses_what_is_not_a_board() {
     let dir = scratch("board_bad");
     let square = write(&dir, "board.pgm", &squares(4, 3, 30, 30));
     let o = run(&dir, &["board", &square]);
-    assert_eq!(o.status.code(), Some(1));
+    assert_eq!(o.status.code(), Some(2));
     assert!(err(&o).contains("need_size"), "{}", err(&o));
     fs::write(dir.join("vision.cfg"), "pitch_mm = 3\n").unwrap();
     let o = run(&dir, &["board", &square]);
     assert!(o.status.success(), "{}", err(&o));
-    let one = write(&dir, "one.pgm", &squares(1, 1, 30, 30));
+    let one = write(&dir, "one.pgm", &squares(1, 2, 30, 30));
     let o = run(&dir, &["board", &one]);
     assert!(err(&o).contains("few_squares"), "{}", err(&o));
     let line = write(&dir, "line.pgm", &squares(5, 1, 30, 30));
@@ -503,7 +503,7 @@ fn board_takes_the_pitch_from_the_file_and_refuses_what_is_not_a_board() {
         vec!["board", &square, "--format", "txt"],
         vec!["board"],
     ] {
-        assert_eq!(run(&dir, &args).status.code(), Some(1), "{args:?}");
+        assert!(matches!(run(&dir, &args).status.code(), Some(1 | 2)), "{args:?}");
     }
 }
 

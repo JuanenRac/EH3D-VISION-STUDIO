@@ -190,7 +190,7 @@ eh3d-vision server health|config|discover|check|detect|send KIND ... [--address 
 eh3d-vision-gui [IMAGE] [DESIGN.csv]   the window (a build with --features gui); on Windows it opens with no console
 ```
 
-Les commandes `train`, `locate`, `pair`, `light-check` et `tape-locate` finissent avec le code de sortie 0 quand elles sont faites, 1 quand elles n'ont pas pu être exécutées (une option erronée, un fichier illisible ou impossible à écrire, une limite dépassée) et 2 quand elles ont été exécutées mais que leur vérification n'a pas été réussie.
+Les commandes `train`, `locate`, `pair`, `light-check` et `tape-locate` se terminent avec le code de sortie 0 quand elles sont faites, 1 quand leur contrôle n'a pas été réussi ou qu'elles n'ont pas pu être menées à bien (un fichier qui ne peut pas être lu ou écrit, une limite dépassée) et 2 quand elles ont été mal utilisées (une option inconnue, une valeur absurde ou manquante) ; toutes les autres commandes se terminent avec 0, 1 pour un échec et 2 pour un mauvais usage.
 
 ## ⚙️ Configuration
 

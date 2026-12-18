@@ -6,8 +6,8 @@
 // EH3D-VISION-STUDIO - the commands that train a mark, find it, pair the marks for any turn, check the light, find a tape, print a card and read a frame.
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 //
-// Every command here ends in one of three ways: 0 (done), 1 (the command could not be carried out: a wrong option, a file that cannot be read or written, a limit passed) and 2
-// (the command was carried out and the check it makes was not passed: a mark that looks like itself, marks that cannot be told apart, a light that is not good). Text goes to the
+// Every command here ends in one of three ways: 0 (done), 1 (the command could not be carried out: a file that cannot be read or written, a limit passed; or the command was carried out and the check it makes was not passed: a mark that looks like itself, marks that cannot be told apart, a light that is not good) and 2
+// (a wrong use: an unknown option, a value that makes no sense or one that is missing). Text goes to the
 // output in the language of `language` of vision.cfg (or `--lang`), JSON (`--json` or `--format json`) has keys that do not change, and a file that is written is never written over a
 // file that exists unless `--replace` (or `--overwrite`) says so.
 
@@ -139,7 +139,7 @@ fn rect(text: &str) -> Result<Rect, String> {
     })
 }
 
-/// Whether a refusal of the training or the search is a check that was not passed (exit 2) and not a command that could not be carried out (exit 1).
+/// Whether a refusal of the training or the search is a check that was not passed (it says so in its own words) and not a command that could not be carried out.
 fn train_verification(code: &str) -> bool {
     [
         train::SAMPLES_DISAGREE,
@@ -150,7 +150,7 @@ fn train_verification(code: &str) -> bool {
     .contains(&code)
 }
 
-/// Says that a check was not passed, in text on the error output or as JSON on the output, and gives the code 2.
+/// Says that a check was not passed, in text on the error output or as JSON on the output, and gives the code 1.
 fn not_passed(command: &str, error: &str, json: bool, lang: Lang) -> Result<u8, String> {
     if json {
         println!(
@@ -162,10 +162,10 @@ fn not_passed(command: &str, error: &str, json: bool, lang: Lang) -> Result<u8, 
     } else {
         eprintln!("{}", Msg::VerifyFailed.with(lang, &[error]));
     }
-    Ok(2)
+    Ok(1)
 }
 
-/// Runs one of the commands of this file; the exit code (0 or 2), or the error that gives the exit code 1.
+/// Runs one of the commands of this file; the exit code (0 or 1 when the check was not passed), or the error, whose words tell a failure (1) from a wrong use (2).
 pub fn run(cmd: &str, mut args: Vec<String>) -> Result<u8, String> {
     match cmd {
         "train" => train_run(&mut args),
@@ -322,7 +322,7 @@ fn locate_run(args: &mut Vec<String>) -> Result<u8, String> {
                 Msg::VerifyFailed.with(lang, &[Msg::LocateNone.tr(lang)])
             );
         }
-        return Ok(2);
+        return Ok(1);
     }
     Ok(0)
 }
@@ -525,7 +525,7 @@ fn light_run(args: &mut Vec<String>) -> Result<u8, String> {
         if format == "text" {
             eprintln!("{}", Msg::VerifyFailed.with(lang, &[r.reasons.join(", ")]));
         }
-        return Ok(2);
+        return Ok(1);
     }
     Ok(0)
 }
@@ -611,7 +611,7 @@ fn tape_run(args: &mut Vec<String>) -> Result<u8, String> {
         if format == "text" {
             eprintln!("{}", Msg::VerifyFailed.with(lang, &[r.reasons.join(", ")]));
         }
-        return Ok(2);
+        return Ok(1);
     }
     Ok(0)
 }

@@ -113,7 +113,7 @@ fn an_edge_that_is_not_there_or_a_line_that_does_not_fit_is_refused() {
     let dir = scratch("edge_bad");
     let flat = save(&dir, "flat.pgm", &Gray::blank(64, 32, 90).unwrap());
     let o = run(&dir, &["edge", &flat, "--from", "10,16", "--to", "50,16"]);
-    assert_eq!(o.status.code(), Some(1));
+    assert_eq!(o.status.code(), Some(2));
     assert!(err(&o).contains("edge_flat"), "{}", err(&o));
     let pic = save(&dir, "edge.pgm", &edge_picture(30.4));
     for args in [
@@ -153,7 +153,7 @@ fn an_edge_that_is_not_there_or_a_line_that_does_not_fit_is_refused() {
         vec!["edge", "--from", "10,16", "--to", "50,16"],
     ] {
         let o = run(&dir, &args);
-        assert_eq!(o.status.code(), Some(1), "{args:?}");
+        assert!(matches!(o.status.code(), Some(1 | 2)), "{args:?}");
         assert!(err(&o).starts_with("error: "), "{args:?}: {}", err(&o));
     }
 }
@@ -188,7 +188,7 @@ fn the_histogram_groups_the_levels_and_says_where_the_cuts_are() {
         vec!["histogram"],
     ] {
         let o = run(&dir, &args);
-        assert_eq!(o.status.code(), Some(1), "{args:?}");
+        assert!(matches!(o.status.code(), Some(1 | 2)), "{args:?}");
     }
 }
 
@@ -259,7 +259,7 @@ fn a_picture_is_checked_against_a_reference_through_a_mask_of_tolerance() {
     assert_eq!(o.status.code(), Some(1));
     assert!(err(&o).contains("size_mismatch"));
     let o = run(&dir, &["refcheck", &reference]);
-    assert_eq!(o.status.code(), Some(1));
+    assert_eq!(o.status.code(), Some(2));
 }
 
 /// A grid of 5 by 4 round marks, 60 pixels apart, on a light board of 400 by 300.
@@ -363,7 +363,7 @@ fn a_result_of_the_convention_is_checked_from_a_file() {
         assert_eq!(o.status.code(), Some(1), "{name}");
     }
     let o = run(&dir, &["server", "check"]);
-    assert_eq!(o.status.code(), Some(1));
+    assert_eq!(o.status.code(), Some(2));
 }
 
 #[test]
