@@ -162,7 +162,10 @@ fn orientation_takes_the_scale_and_the_limits_from_the_file_and_refuses_what_mak
         vec!["orientation", &left, "extra.pgm"],
         vec!["orientation", &left, "--nonsense"],
     ] {
-        assert!(matches!(run(&dir, &args).status.code(), Some(1 | 2)), "{args:?}");
+        assert!(
+            matches!(run(&dir, &args).status.code(), Some(1 | 2)),
+            "{args:?}"
+        );
     }
 }
 
@@ -312,7 +315,10 @@ fn footprint_refuses_what_it_cannot_judge() {
             "0",
         ],
     ] {
-        assert!(matches!(run(&dir, &args).status.code(), Some(1 | 2)), "{args:?}");
+        assert!(
+            matches!(run(&dir, &args).status.code(), Some(1 | 2)),
+            "{args:?}"
+        );
     }
     let empty = write(&dir, "empty.pgm", &pgm(40, 40, &[200; 1600]));
     let o = run(
@@ -412,7 +418,10 @@ fn sharpmap_refuses_a_picture_too_small_for_its_cells_and_bad_options() {
         vec!["sharpmap", &even, "--format", "html"],
         vec!["sharpmap"],
     ] {
-        assert!(matches!(run(&dir, &args).status.code(), Some(1 | 2)), "{args:?}");
+        assert!(
+            matches!(run(&dir, &args).status.code(), Some(1 | 2)),
+            "{args:?}"
+        );
     }
     let flat = write(&dir, "flat.pgm", &pgm(64, 64, &[128; 4096]));
     let o = run(&dir, &["sharpmap", &flat]);
@@ -503,7 +512,10 @@ fn board_takes_the_pitch_from_the_file_and_refuses_what_is_not_a_board() {
         vec!["board", &square, "--format", "txt"],
         vec!["board"],
     ] {
-        assert!(matches!(run(&dir, &args).status.code(), Some(1 | 2)), "{args:?}");
+        assert!(
+            matches!(run(&dir, &args).status.code(), Some(1 | 2)),
+            "{args:?}"
+        );
     }
 }
 
