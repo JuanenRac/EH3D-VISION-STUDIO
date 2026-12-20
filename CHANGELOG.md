@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- The README now starts with the name and e-mail of the author.
+
 - **Exit codes follow the rest of the suite (a change that scripts will notice):** a check that was not passed (`train`, `locate`, `pair`, `light-check`, `tape-locate`) now ends with 1, as a command that could not be carried out does, and a wrong use (an unknown command or option, a value that makes no sense or one that is missing) ends with 2. Before, a check that was not passed ended with 2 and a wrong use with 1. A wrong use is told apart by the words of the English message, so with another language chosen it can still end with 1. The help, the README in the eight languages and the requirements say the same, and the tests check the new codes. Nothing was tried with a real camera.
 - The third-party notices list every dependency of this version again.
 
