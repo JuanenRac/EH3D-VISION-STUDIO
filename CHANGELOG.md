@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+- The download notes name `eh3d-release.json`, the list of files that a release carries with their SHA-256.
+- The documentation and the help text match the code: a check that is not passed ends with exit code 1 (2 is a wrong use), the licence badge, the state of the window, the reading of motion JPEG frames, the key of the folder of pictures and the list of camera backends.
+
 ## [0.2.0] - System cameras, replay of a folder and a threat model
 
 ### Added

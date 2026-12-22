@@ -25,7 +25,7 @@ The official state of each capability is in `REQUIREMENTS.md`. The register has 
 ## Known technical debt and omitted tests
 
 * The backends of live cameras are skeletons that have not been run on a real camera.
-* `align` and the loop of looking, moving and looking again pair marks by place, so a board turned a lot or a mark missing is refused there; `pair --any-turn` pairs them, and a design that looks the same when turned is refused (exit code 2) unless the turn allowed is narrowed.
+* `align` and the loop of looking, moving and looking again pair marks by place, so a board turned a lot or a mark missing is refused there; `pair --any-turn` pairs them, and a design that looks the same when turned is refused (exit code 1) unless the turn allowed is narrowed.
 * A mark trained from examples is written and found by the commands `train` and `locate`, but no panel of the window trains one.
 * The reader of motion JPEG frames reads the baseline kind only and was tried on frames made by a coder of the tests, never on frames of a camera; the card of dots was never printed and measured, and the check of the light and the search for the holes of a tape were tried on drawn pictures only.
 * The turn of a part is measured as for a rectangle, so a part that is not a rectangle gets the turn of its long axis.
