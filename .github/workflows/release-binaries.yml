@@ -110,7 +110,17 @@ jobs:
           import json
           import os
           import subprocess
+          import time
           from pathlib import Path
+
+          def run_git(command):
+              # a command that fails on the network is tried again, three times
+              for attempt in (1, 2, 3):
+                  if subprocess.run(command).returncode == 0:
+                      return
+                  time.sleep(5 * attempt)
+              raise SystemExit("failed three times: " + " ".join(command))
+
 
           refs = dict(item.split("=", 1) for item in os.environ.get("SIBLING_REFS", "").split())
           owner = os.environ["GITHUB_REPOSITORY"].split("/")[0]
@@ -123,7 +133,7 @@ jobs:
                   seen.add(dep)
                   ref = refs.get(dep)
                   command = ["git", "-c", "advice.detachedHead=false", "clone", "--quiet", "--depth", "1"] + (["--branch", ref] if ref else [])
-                  subprocess.run(command + [f"https://github.com/{owner}/{dep}.git", dep], check=True)
+                  run_git(command + [f"https://github.com/{owner}/{dep}.git", dep])
                   print(f"{dep} at {ref or 'main'}")
                   pending.append(dep)
           PY
