@@ -1219,6 +1219,19 @@
           }
         },
         {
+          "name": "THREAT_MODEL.md",
+          "desc": {
+            "en": "the threat model: what is protected, what is not trusted",
+            "es": "el modelo de amenazas: qué se protege y de qué no se fía",
+            "de": "das Bedrohungsmodell: was geschützt wird, wem nicht getraut wird",
+            "fr": "le modèle de menaces : ce qui est protégé, ce dont on se méfie",
+            "it": "il modello delle minacce: cosa si protegge, di cosa non ci si fida",
+            "ja": "脅威モデル：守るものと信頼しないもの",
+            "zh": "威胁模型：保护什么、不信任什么",
+            "pt": "o modelo de ameaças: o que se protege e em que não se confia"
+          }
+        },
+        {
           "name": "structure.json",
           "desc": {
             "en": "data of the Repository Structure picture",
