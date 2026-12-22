@@ -107,7 +107,7 @@ fn the_list_of_keys_has_no_key_twice_and_only_plain_names() {
             "{key}"
         );
     }
-    assert_eq!(KEYS.len(), 168);
+    assert_eq!(KEYS.len(), 172);
 }
 
 #[test]
