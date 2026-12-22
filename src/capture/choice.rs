@@ -3,14 +3,22 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
-//! Which camera, which format and which settings of the camera the configuration asks for. The backend is named (`auto`, `sim`, `v4l2`, `mfoundation`, `libcamera`), the camera by its
+//! Which camera, which format and which settings of the camera the configuration asks for. The backend is named (`auto`, `sim`, `files`, `v4l2`, `mfoundation`, `libcamera`, `nokhwa`), the camera by its
 //! identifier (`capture_camera`, not by its number), the format as `640x480@30:yuyv`, and a profile of the camera as words such as `exposure=120 gain=10 focus=auto`: the profile is applied
 //! property by property and the first property that the camera refuses stops it with the name of the property, so a profile is never half applied without being said.
 
 use super::{Camera, CameraInfo, CapError, Code, FormatDesc, PixelFormat, Property, PropertyValue};
 
 /// The names of the backends that the configuration may ask for.
-pub const BACKENDS: [&str; 5] = ["auto", "sim", "v4l2", "mfoundation", "libcamera"];
+pub const BACKENDS: [&str; 7] = [
+    "auto",
+    "sim",
+    "files",
+    "v4l2",
+    "mfoundation",
+    "libcamera",
+    "nokhwa",
+];
 
 /// Whether `name` is a backend that can be asked for.
 pub fn check_backend(name: &str) -> Result<(), CapError> {
@@ -323,7 +331,8 @@ mod tests {
     }
 
     #[test]
-    fn the_backends_that_can_be_named_are_the_five() {
+    fn the_backends_that_can_be_named_are_the_seven() {
+        assert_eq!(BACKENDS.len(), 7);
         for b in BACKENDS {
             assert!(check_backend(b).is_ok());
         }

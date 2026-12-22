@@ -10,7 +10,7 @@ The official state of each capability is in `REQUIREMENTS.md`. The register has 
 
 ## Open questions
 
-* Which backend of a live camera to run first on a real camera: Media Foundation, V4L2 or libcamera.
+* Which backend of a live camera to run first on a real camera: the one of the `nokhwa` crate (feature `nokhwa`, compiled for Windows and Linux), Media Foundation, V4L2 or libcamera.
 * Whether the loop of looking, moving and looking again should pair the marks for any turn as `pair --any-turn` does (the command does; the loop still pairs by place).
 * Whether the window trains a mark with a rectangle drawn on the picture or from a list of examples (the training and the search with the trained mark are written).
 * Whether the other results (`quality`, `offset`, `pads`, `diff`, `orientation`, `footprint`, `sharpmap` and `board`) should also take the convention of the `vision` plugin of the server, which today covers `fiducials`, `focus` and `blobs`.

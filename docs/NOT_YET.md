@@ -4,7 +4,7 @@ Good ideas that are not in the current version. Writing them here keeps anybody 
 
 | Idea | Why not yet | Revisit when |
 |---|---|---|
-| A live camera on a real camera | The backends of Media Foundation, V4L2 and libcamera are written as skeletons, and the reader of motion JPEG frames was tried only on frames made by the tests; none was ever run on a camera | a person connects a camera and runs each backend |
+| A live camera on a real camera | The backends of Media Foundation, V4L2 and libcamera are written as skeletons, the backend of the `nokhwa` crate (feature `nokhwa`) is compiled and its conversions are tested on made-up bytes but it offers no camera property yet, and the reader of motion JPEG frames was tried only on frames made by the tests; none was ever run on a camera | a person connects a camera and runs each backend |
 | Photographs of real boards | Every test uses pictures drawn by the tests, which are clean in ways a photograph is not | a person gives photographs to try the searches on |
 | A panel to train marks in the window | The commands `train` and `locate` write and find a mark; the window needs a way to draw the rectangle of an example and a person to look at it on a screen | the window has been looked at on a screen |
 | The pairing for any turn in the alignment | `pair --any-turn` pairs a board turned by any angle or with a mark missing; the loop of looking, moving and looking again still pairs by place | a board turned a lot has to be aligned by the loop |

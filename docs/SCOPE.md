@@ -20,7 +20,7 @@ The program of the suite that looks at a picture of a board or a part: it finds 
 ## What it will not do
 
 * No decision about a machine: it reports where things are in a picture and moves nothing (see below).
-* No live capture from a real camera yet: the backends of Windows, V4L2 and libcamera are skeletons that have not run.
+* No live capture from a real camera yet: the backends of Windows, V4L2 and libcamera are skeletons that have not run, and the one of the `nokhwa` crate (feature `nokhwa`, off by default) has only been compiled.
 * No training of new marks in the window yet (the commands `train` and `locate` do it; see `NOT_YET.md`).
 * No claim that it works on photographs of real boards: it has been tried on pictures drawn by the tests.
 * No claim that anything was proven on a machine: the evidence of every capability is `simulator` or `host-test`.

@@ -11,6 +11,7 @@
 pub mod budget;
 pub mod camid;
 pub mod choice;
+pub mod files;
 pub mod fourcc;
 pub mod health;
 #[cfg(all(feature = "libcamera", target_os = "linux"))]
@@ -18,6 +19,8 @@ pub mod libcam;
 pub mod log;
 #[cfg(all(feature = "mfoundation", target_os = "windows"))]
 pub mod mf;
+#[cfg(feature = "nokhwa")]
+pub mod nokhwa_cam;
 pub mod pixels;
 pub mod settle;
 pub mod sim;
@@ -460,7 +463,7 @@ impl From<CapError> for String {
 
 /// A source of cameras.
 pub trait CaptureBackend {
-    /// The name of the backend (`sim`, `v4l2`, `mfoundation`, `libcamera`).
+    /// The name of the backend (`sim`, `files`, `v4l2`, `mfoundation`, `libcamera`, `nokhwa`).
     fn name(&self) -> &'static str;
 
     /// What the frames of this backend prove (a word of `convention::EVIDENCE`): `camera` for a real one, `simulator` for the simulated one.

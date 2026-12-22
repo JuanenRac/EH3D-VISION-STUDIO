@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **Cameras of the system through the `nokhwa` crate, behind the feature `nokhwa` (off by default):** `capture::nokhwa_cam` lists the cameras (Media Foundation on Windows, V4L2 on Linux) with a key that does not change, opens one at an exact format and gives frames as brightness; `capture_backend` accepts `nokhwa`. The new dependency is Apache-2.0 and its tree is in `docs/THIRD_PARTY_NOTICES`. The conversions (formats, the vendor and product of a camera, the brightness of each format) are plain functions tried on made-up bytes; the part that talks to the system has only been compiled, never run on a camera, and it offers no property of a camera (exposure, focus...) yet. The default build does not use the crate.
+- **A camera that plays back a folder of pictures (`capture::files::FilesBackend`; the configuration accepts the name `files` but has no key for the folder yet, so only the library can use it):** the `.pgm` and `.png` files of a folder, in the order of their names, are the frames of one camera of one grey format; it starts again after the last one or says `no_new_frames`, refuses a picture of another size, and its frames say `simulator`. Six tests.
+
 ### Changed
 
 - The documents say that the server has a `vision` plugin, whose convention `server send fiducials|focus|blobs` and `server detect` follow, and that the search for the server by mDNS needs a program built with the feature `mdns`; the number of tests in the legend of the Architecture picture is the one of the README.

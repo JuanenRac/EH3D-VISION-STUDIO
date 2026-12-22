@@ -33,6 +33,8 @@ mfoundation = []
 libcamera = []
 # the search for servers on the local network (the resolver of the shared client; it still asks nothing of the network unless `server_mdns = on`)
 mdns = ["eh3d-serverclient/mdns"]
+# the live cameras of the `nokhwa` crate (Media Foundation on Windows, V4L2 on Linux); off by default, and it has only been compiled, never run on a camera
+nokhwa = ["dep:nokhwa"]
 
 [dependencies]
 # the reader of PGM and PNG pictures, shared with the other programs that work from a picture
@@ -46,6 +48,8 @@ eh3d-view = { version = ">=0.0.1", path = "../EH3D-COMMON/crates/view", optional
 eframe = { version = "0.37.0", default-features = false, features = ["glow", "default_fonts"], optional = true }
 # only to read the icon of the window
 png = { version = "0.17", optional = true }
+# the cameras of the system, only with the feature `nokhwa` (Apache-2.0)
+nokhwa = { version = "0.10", default-features = false, features = ["input-native"], optional = true }
 
 # the window of Linux needs a windowing system chosen at build time (X11 and Wayland); Windows and macOS have their own
 [target.'cfg(target_os = "linux")'.dependencies]

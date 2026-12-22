@@ -390,7 +390,7 @@ pub struct Config {
     pub board_square_mm: f64,
     pub board_max_aspect: f64,
     pub board_max_spread: f64,
-    /// `capture`: the backend of the live camera (`auto`, `sim`, `v4l2`, `mfoundation`, `libcamera`), the camera by its identifier (empty: the first), the format as `640x480@30:yuyv` (empty: chosen),
+    /// `capture`: the backend of the live camera (`auto`, `sim`, `files`, `v4l2`, `mfoundation`, `libcamera`, `nokhwa`), the camera by its identifier (empty: the first), the format as `640x480@30:yuyv` (empty: chosen),
     /// the settings of the camera as `exposure=120 gain=10 focus=auto`, and the level of the log.
     pub capture_backend: String,
     pub capture_camera: String,
