@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.2.0] - System cameras, replay of a folder and a threat model
+
 ### Added
 
 - **A threat model** (`docs/THREAT_MODEL.md`, linked from the README files in the eight languages and listed in the Repository Structure): what the program protects (the honesty of its results and the computer that opens a picture, a frame or a table somebody else made), what it does not trust, the entry points (pictures, motion JPEG frames, tables, the work a picture can ask for, the camera backends, the search for the server on the network, the output, the reports and the link to the server), the controls that stand and what stays open, among it that no live camera has run, that nothing was compared with real boards and that the configuration file is searched in the folder the program is started in.
