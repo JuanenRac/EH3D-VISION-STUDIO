@@ -226,7 +226,7 @@ cargo run --release --features gui --bin eh3d-vision-gui -- --shot screen.png --
 
 ### 下载
 
-每个版本都提供带窗口的程序，适用于 Windows（64 位和 32 位）、Linux（64 位）和 macOS（Apple silicon 和 Intel），文件名为 `<名称>-<版本>-<系统>.zip`（Windows）或 `.tar.gz`，内含程序、许可证、自述文件、图标和示例。这些文件由 GitHub Actions 构建，连同其 SHA-256 列在 `eh3d-release.json` 中，并使用 EH3D 的密钥签名。要检查下载的文件，请将其哈希与旁边的 `.sha256` 文件比较（`sha256sum -c`），并用旁边的 `.sig` 文件检查签名（`ssh-keygen -Y verify`）。
+每个版本都提供带窗口的程序，适用于 Windows（64 位和 32 位）、Linux（64 位）和 macOS（Apple silicon 和 Intel），文件名为 `<名称>-<版本>-<系统>.zip`（Windows）或 `.tar.gz`，内含程序、许可证、自述文件、图标和示例。这些文件由 GitHub Actions 构建，连同其 SHA-256 列在 `eh3d-release.json` 中，并使用 EH3D 的密钥签名。要检查下载的文件，请将其哈希与旁边的 `.sha256` 文件比较（`sha256sum -c`），并用旁边的 `.sig` 文件检查签名（`ssh-keygen -Y verify`）。每个版本还带有一个 `SHA256SUMS` 文件，列出其全部文件的 SHA-256（`sha256sum -c --ignore-missing SHA256SUMS`）；在加入此文件之前发布的版本没有它。
 
 ## 📂 仓库结构
 

@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- This release is built against EH3D-COMMON v0.5.0 and EH3D-CORE-LIBS v0.2.0.
+- Releases carry a `SHA256SUMS` file with the SHA-256 of every file; the README files say so.
+
 ### Fixed
 - The download notes name `eh3d-release.json`, the list of files that a release carries with their SHA-256.
 - The documentation and the help text match the code: a check that is not passed ends with exit code 1 (2 is a wrong use), the licence badge, the state of the window, the reading of motion JPEG frames, the key of the folder of pictures and the list of camera backends.
