@@ -13,14 +13,14 @@ The official state of each capability is in `REQUIREMENTS.md`. The register has 
 * Which backend of a live camera to run first on a real camera: Media Foundation, V4L2 or libcamera.
 * Whether the loop of looking, moving and looking again should pair the marks for any turn as `pair --any-turn` does (the command does; the loop still pairs by place).
 * Whether the window trains a mark with a rectangle drawn on the picture or from a list of examples (the training and the search with the trained mark are written).
-* Whether the plugin of vision of the server will exist, so that results are kept in its form instead of as artifacts of the store.
+* Whether the other results (`quality`, `offset`, `pads`, `diff`, `orientation`, `footprint`, `sharpmap` and `board`) should also take the convention of the `vision` plugin of the server, which today covers `fiducials`, `focus` and `blobs`.
 * Whether part turns should be measured for parts that are not rectangles.
 
 ## What it needs from other repositories
 
 * `EH3D-COMMON`: the image crate and the client of the server, as a sibling folder at the version named in the workflows.
 * A live camera (the auxiliary node of the Bungard machine) and photographs of real boards.
-* The server's vision plugin, for results in its own form.
+* The `vision` plugin of the server, which exists: its convention is followed for `fiducials`, `focus` and `blobs`, and the program has never been run against the real server.
 
 ## Known technical debt and omitted tests
 
