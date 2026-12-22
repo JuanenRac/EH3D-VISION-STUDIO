@@ -19,7 +19,7 @@ pub const FILE_NAME: &str = "vision.cfg";
 pub const FILE_VARIABLE: &str = "EH3D_VISION_CONFIG";
 
 /// Every key of the file, in the order the file lists them.
-pub const KEYS: [&str; 168] = [
+pub const KEYS: [&str; 172] = [
     "language",
     "polarity",
     "threshold",
@@ -168,6 +168,10 @@ pub const KEYS: [&str; 168] = [
     "capture_powerline_hz",
     "capture_settle_frames",
     "capture_grab_tries",
+    "capture_folder",
+    "capture_loop",
+    "capture_folder_max_files",
+    "capture_folder_max_mb",
     "calib_squares_x",
     "calib_squares_y",
     "calib_square_mm",
@@ -408,6 +412,11 @@ pub struct Config {
     /// `capture`: the frames thrown away after a change and the most frames asked while waiting.
     pub capture_settle_frames: usize,
     pub capture_grab_tries: usize,
+    /// `capture`: the one folder of pictures that the backend `files` plays back (empty: none, and the backend `files` cannot be used), whether it starts again after the last picture (off), and the most pictures and the most megabytes of all of them that a folder may hold.
+    pub capture_folder: String,
+    pub capture_loop: bool,
+    pub capture_folder_max_files: usize,
+    pub capture_folder_max_mb: usize,
     /// `calib`: the board of calibration (squares each way, the side of a square in millimetres, the seed of the markers) and what is asked of the calibration.
     pub calib_squares_x: usize,
     pub calib_squares_y: usize,
@@ -585,6 +594,10 @@ impl Default for Config {
             capture_powerline_hz: 50,
             capture_settle_frames: 3,
             capture_grab_tries: 30,
+            capture_folder: String::new(),
+            capture_loop: false,
+            capture_folder_max_files: 1000,
+            capture_folder_max_mb: 512,
             calib_squares_x: 8,
             calib_squares_y: 6,
             calib_square_mm: 5.0,
@@ -832,6 +845,24 @@ impl Config {
             flicker_max: self.capture_flicker_max,
             powerline_hz: self.capture_powerline_hz,
         }
+    }
+
+    /// The camera over the folder of pictures, or `None` while `capture_folder` is empty (the default: nothing is read from any folder). It never plays on its own: the backend `files` has to be asked for.
+    pub fn files_backend(&self) -> Option<crate::capture::files::FilesBackend> {
+        if self.capture_folder.trim().is_empty() {
+            return None;
+        }
+        Some(
+            crate::capture::files::FilesBackend::new(
+                self.capture_folder.trim(),
+                30,
+                self.capture_loop,
+            )
+            .with_limits(
+                self.capture_folder_max_files,
+                (self.capture_folder_max_mb as u64).saturating_mul(1024 * 1024),
+            ),
+        )
     }
 
     /// The wait for new frames that the values make.
@@ -1118,6 +1149,10 @@ impl Config {
             }
             "capture_settle_frames" => self.capture_settle_frames = count(value, key)?,
             "capture_grab_tries" => self.capture_grab_tries = count(value, key)?,
+            "capture_folder" => self.capture_folder = value.to_string(),
+            "capture_loop" => self.capture_loop = yes_no(value, key)?,
+            "capture_folder_max_files" => self.capture_folder_max_files = count(value, key)?,
+            "capture_folder_max_mb" => self.capture_folder_max_mb = count(value, key)?,
             "calib_squares_x" => self.calib_squares_x = count(value, key)?,
             "calib_squares_y" => self.calib_squares_y = count(value, key)?,
             "calib_square_mm" => self.calib_square_mm = number(value, key)?,
@@ -1369,6 +1404,27 @@ impl Config {
         crate::capture::budget::check_settings(&self.budget_settings())?;
         crate::capture::health::check(&self.health_settings())?;
         crate::capture::settle::check(&self.settle_settings())?;
+        if !(1..=crate::capture::files::MAX_FILES).contains(&self.capture_folder_max_files) {
+            return Err(CapError::with_key(
+                Code::BackendUnavailable,
+                "capture_folder_max_files",
+                "it must be from 1 to 10000 pictures",
+            ));
+        }
+        if !(1..=4096).contains(&self.capture_folder_max_mb) {
+            return Err(CapError::with_key(
+                Code::BackendUnavailable,
+                "capture_folder_max_mb",
+                "it must be from 1 to 4096 megabytes",
+            ));
+        }
+        if self.capture_backend == "files" && self.capture_folder.trim().is_empty() {
+            return Err(CapError::with_key(
+                Code::BackendUnavailable,
+                "capture_folder",
+                "the backend files needs the folder of pictures",
+            ));
+        }
         self.board_spec()
             .check()
             .map_err(|e| CapError::with_key(Code::CalibFewCorners, "calib_squares_x", e))?;
@@ -1697,6 +1753,12 @@ quality_max_mean = 100",
             "capture_powerline_hz = 55",
             "capture_settle_frames = 500",
             "capture_grab_tries = 0",
+            "capture_backend = files",
+            "capture_folder_max_files = 0",
+            "capture_folder_max_files = 10001",
+            "capture_folder_max_mb = 0",
+            "capture_folder_max_mb = 4097",
+            "capture_loop = maybe",
             "capture_grab_tries = 2
 capture_settle_frames = 3",
             "calib_squares_x = 2",
@@ -1765,5 +1827,20 @@ capture_settle_frames = 3",
                 .any(|l| l.trim_start().starts_with(&format!("{key} =")));
             assert!(written, "{key} is not in examples/vision.cfg");
         }
+    }
+
+    #[test]
+    fn the_folder_of_pictures_is_off_by_default_and_checked_when_asked_for() {
+        let c = Config::default();
+        assert!(c.capture_folder.is_empty());
+        assert!(!c.capture_loop);
+        assert_eq!(c.capture_backend, "auto");
+        assert!(c.files_backend().is_none());
+        let on =
+            Config::parse("capture_backend = files\ncapture_folder = pictures\ncapture_loop = yes")
+                .unwrap();
+        assert!(on.files_backend().is_some());
+        assert!(on.capture_loop);
+        assert!(Config::parse("capture_backend = files").is_err());
     }
 }

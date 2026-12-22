@@ -19,6 +19,8 @@ use std::path::{Path, PathBuf};
 pub const MAX_FILES: usize = 10_000;
 /// The biggest file of the folder that is read, in bytes.
 pub const MAX_FILE_BYTES: u64 = 64 * 1024 * 1024;
+/// The most bytes all the pictures of a folder may hold together unless the configuration says otherwise (`capture_folder_max_mb`).
+pub const MAX_TOTAL_BYTES: u64 = 512 * 1024 * 1024;
 
 /// The pictures of a folder as a camera.
 #[derive(Debug, Clone)]
@@ -26,6 +28,8 @@ pub struct FilesBackend {
     folder: PathBuf,
     fps: u32,
     loop_frames: bool,
+    max_files: usize,
+    max_total_bytes: u64,
 }
 
 impl FilesBackend {
@@ -35,7 +39,16 @@ impl FilesBackend {
             folder: folder.into(),
             fps: fps.clamp(1, 1000),
             loop_frames,
+            max_files: MAX_FILES,
+            max_total_bytes: MAX_TOTAL_BYTES,
         }
+    }
+
+    /// The same camera with its own limits: the most pictures (at least 1, at most `MAX_FILES`) and the most bytes of all of them together; a folder over either is refused, not read.
+    pub fn with_limits(mut self, max_files: usize, max_total_bytes: u64) -> FilesBackend {
+        self.max_files = max_files.clamp(1, MAX_FILES);
+        self.max_total_bytes = max_total_bytes;
+        self
     }
 
     /// The pictures of the folder in the order of their names.
@@ -58,10 +71,23 @@ impl FilesBackend {
             if matches!(ext.as_deref(), Some("pgm" | "png")) && path.is_file() {
                 files.push(path);
             }
-            if files.len() > MAX_FILES {
+            if files.len() > self.max_files {
                 return Err(CapError::new(
                     Code::FrameBadSize,
-                    format!("more than {MAX_FILES} pictures in the folder"),
+                    format!("more than {} pictures in the folder", self.max_files),
+                ));
+            }
+        }
+        let mut total: u64 = 0;
+        for f in &files {
+            total = total.saturating_add(std::fs::metadata(f).map(|m| m.len()).unwrap_or(0));
+            if total > self.max_total_bytes {
+                return Err(CapError::new(
+                    Code::FrameBadSize,
+                    format!(
+                        "the pictures of the folder hold more than {} bytes together",
+                        self.max_total_bytes
+                    ),
                 ));
             }
         }
@@ -401,6 +427,21 @@ mod tests {
         assert_eq!(info.formats[0].fps, 1000);
         let key = info.id.key();
         assert_eq!(CameraId::parse(&key).unwrap(), info.id);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn a_folder_over_the_limit_of_files_or_of_bytes_is_refused() {
+        let d = folder("limits");
+        for i in 0..3 {
+            write(&d, &format!("{i}.pgm"), &pgm(8, 6, 1));
+        }
+        let mut ok = FilesBackend::new(&d, 10, false).with_limits(3, 10_000);
+        assert_eq!(ok.enumerate().unwrap().len(), 1);
+        let mut few = FilesBackend::new(&d, 10, false).with_limits(2, 10_000);
+        assert_eq!(few.enumerate().unwrap_err().code, Code::FrameBadSize);
+        let mut small = FilesBackend::new(&d, 10, false).with_limits(3, 100);
+        assert_eq!(small.enumerate().unwrap_err().code, Code::FrameBadSize);
         let _ = std::fs::remove_dir_all(&d);
     }
 }
