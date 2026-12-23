@@ -948,3 +948,33 @@ fn every_example_of_the_help_runs() {
         assert!(help.contains(word), "{word}");
     }
 }
+
+#[test]
+fn align_takes_a_board_turned_far_only_when_asked_to() {
+    let dir = scratch("align_any_turn");
+    fs::write(dir.join("design.csv"), "0,0\n80,0\n80,50\n10,45\n").unwrap();
+    // the same board turned by a quarter turn and shifted by (2, 3), in another order
+    fs::write(dir.join("found.csv"), "-48,83\n2,3\n-43,13\n2,83\n").unwrap();
+    let plain = run(&dir, &["align", "design.csv", "found.csv"]);
+    assert!(!plain.status.success());
+    let turned = run(&dir, &["align", "design.csv", "found.csv", "--any-turn"]);
+    let said = String::from_utf8_lossy(&turned.stdout);
+    assert!(turned.status.success(), "{said}");
+    assert!(said.contains("turn +90.0000 degrees"), "{said}");
+    let both = run(
+        &dir,
+        &[
+            "align",
+            "design.csv",
+            "found.csv",
+            "--any-turn",
+            "--pair-nearest",
+        ],
+    );
+    assert!(!both.status.success());
+    // the setting of the configuration file asks for the same
+    fs::write(dir.join("vision.cfg"), "pair_any_turn = yes\n").unwrap();
+    let configured = run(&dir, &["align", "design.csv", "found.csv"]);
+    assert!(configured.status.success());
+    let _ = fs::remove_dir_all(&dir);
+}

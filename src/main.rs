@@ -80,6 +80,7 @@ use eh3d_vision_studio::sharpmap::{
 use eh3d_vision_studio::shots::{plan as shots_plan, to_csv as shots_csv};
 use eh3d_vision_studio::sim::to_pgm;
 use eh3d_vision_studio::square::{find_squares, find_turned_crosses, ShapeSettings};
+use eh3d_vision_studio::turnpair::pair_turned;
 use std::env;
 use std::path::Path;
 use std::process::ExitCode;
@@ -87,7 +88,7 @@ use std::process::ExitCode;
 const HELP: &str = "eh3d-vision: fiducials in a camera image
 
   eh3d-vision find IMAGE [--light] [--min-diam PX] [--max-diam PX] [--known-mm D] [--refine] [--undistort] [--flatten PX]   the round marks found (--known-mm gives millimetres, --refine the centre to a fraction of a pixel with a confidence, --undistort straightens the places with lens_k1 and lens_k2 of vision.cfg, --flatten takes uneven light out first)
-  eh3d-vision align DESIGN.csv MEASURED.csv [--scale] [--pair-nearest] [--isocam-args] [--max-rms 0.1] [--max-stretch 0.01]   the turn and the shift that put the board where it is
+  eh3d-vision align DESIGN.csv MEASURED.csv [--scale] [--pair-nearest] [--any-turn] [--isocam-args] [--max-rms 0.1] [--max-stretch 0.01]   the turn and the shift that put the board where it is (--any-turn, or pair_any_turn of vision.cfg, pairs the marks whatever the turn of the board, with a mark missing or an extra one)
   eh3d-vision measure IMAGE [--mm-per-px V] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   the parts of a picture: centre, turn, length, width and area in millimetres, as a CSV or JSON file
   eh3d-vision crosses IMAGE [--turned] [--light] [--min-size PX] [--max-size PX] [--flatten PX]   the cross-shaped marks found (plus signs; with --turned the arms may have any angle and the angle is printed)
   eh3d-vision offset IMAGE --package NAME [--table FILE] [--mm-per-px V] [--nozzle-x MM] [--nozzle-y MM] [--nominal-angle DEG] [--tolerance MM] [--max-offset MM] [--max-turn DEG] [--mirror] [--each] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   where a picked part is held, from a picture of it taken from below (one part in it): its offset from the axis of the nozzle and its turn from the way it should be held, the correction that puts it right, its size against the body of the package; --mirror when the camera sees the part turned over left to right; --each takes every part of the picture (a tray) and writes a table of corrections, one row for each; exit 1 when a part is the wrong size, too far off or turned too much
@@ -953,6 +954,12 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             let allow = switch(&mut args, "--scale");
             let isocam_args = switch(&mut args, "--isocam-args");
             let pair = switch(&mut args, "--pair-nearest");
+            let any_turn = switch(&mut args, "--any-turn");
+            if pair && any_turn {
+                return Err(
+                    "--pair-nearest and --any-turn are two ways of pairing: give one".into(),
+                );
+            }
             let max_rms = flag(&mut args, "--max-rms")?
                 .map(|v| num(&v, "--max-rms"))
                 .transpose()?
@@ -974,9 +981,23 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 return Err("align needs the design points and the measured points".into());
             }
             finish(&args, 2)?;
-            let design = points(&args[0])?;
+            let mut design = points(&args[0])?;
             let mut measured = points(&args[1])?;
-            if pair {
+            let cfg = config();
+            if any_turn || (cfg.pair_any_turn && !pair) {
+                // whatever the turn of the board: a mark that is missing or extra is left out of both lists, and is said on the error output
+                let settings = cfg.pair_settings();
+                let p = pair_turned(&design, &measured, &settings)?;
+                if !p.missing.is_empty() || !p.extra.is_empty() {
+                    eprintln!(
+                        "{} of {} design marks paired; {} marks found are not of the design",
+                        p.pairs.len(),
+                        design.len(),
+                        p.extra.len()
+                    );
+                }
+                (design, measured) = p.points(&design, &measured);
+            } else if pair {
                 // the measured marks in any order: each design mark takes the nearest one
                 measured = pair_nearest(&design, &measured)?;
             }

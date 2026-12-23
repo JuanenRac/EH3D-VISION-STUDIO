@@ -108,6 +108,7 @@ pub const KEYS: [&str; 172] = [
     "pair_tolerance_mm",
     "pair_min_marks",
     "pair_max_turn_deg",
+    "pair_any_turn",
     "find_server_max",
     "find_server_private_only",
     "find_server_tries",
@@ -334,6 +335,8 @@ pub struct Config {
     pub pair_tolerance_mm: f64,
     pub pair_min_marks: usize,
     pub pair_max_turn_deg: f64,
+    /// Whether `align` and the window pair the marks with the design whatever the turn of the board instead of by their places (no).
+    pub pair_any_turn: bool,
     /// `find_server`: the most candidates of the search on the local network, whether only the addresses of the local network are kept, and how many times it asks when nothing useful answers.
     pub find_server_max: usize,
     pub find_server_private_only: bool,
@@ -534,6 +537,7 @@ impl Default for Config {
             pair_tolerance_mm: 0.5,
             pair_min_marks: 3,
             pair_max_turn_deg: 180.0,
+            pair_any_turn: false,
             find_server_max: 8,
             find_server_private_only: true,
             find_server_tries: 2,
@@ -1082,6 +1086,7 @@ impl Config {
             "pair_tolerance_mm" => self.pair_tolerance_mm = number(value, key)?,
             "pair_min_marks" => self.pair_min_marks = count(value, key)?,
             "pair_max_turn_deg" => self.pair_max_turn_deg = number(value, key)?,
+            "pair_any_turn" => self.pair_any_turn = yes_no(value, key)?,
             "find_server_max" => self.find_server_max = count(value, key)?,
             "find_server_private_only" => self.find_server_private_only = yes_no(value, key)?,
             "find_server_tries" => self.find_server_tries = count(value, key)?,

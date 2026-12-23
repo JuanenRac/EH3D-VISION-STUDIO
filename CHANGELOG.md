@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **A mark can be trained in the window:** with "Draw examples by dragging" a drag draws a rectangle around a mark (the ones after the first keep its size), and the panel trains the mark, saves and opens its file and finds it in the picture, turned as far as `train_turn_max_deg` says, with the same settings and refusals as the commands `train` and `locate`. The logic is tested without a screen; the drawing of the panel has not been looked at.
+- **Any turn in the alignment, off by default:** `align --any-turn`, the setting `pair_any_turn` of `vision.cfg`, a box of the window and `Env::any_turn` of the loop of looking, moving and looking again pair the marks with the design whatever the turn of the board; a mark that is missing or extra is left out and said. Without it the marks are paired by their places as before.
+- **The simulated camera draws marks of any shape** (`Scene::Stamps`), placed and turned by the pose of the board, so that the training and the search of a turned mark are tried from end to end without a camera.
+
 ## [0.2.1] - Current shared libraries and checksum list
 
 - This release is built against EH3D-COMMON v0.5.0 and EH3D-CORE-LIBS v0.2.0.

@@ -48,6 +48,8 @@ enum Kind {
     Export,
     Other,
     Mask,
+    SaveMark,
+    LoadMark,
 }
 
 enum Outcome {
@@ -100,6 +102,8 @@ struct App {
     shot: Option<ShotState>,
     dialog: Option<Dialog>,
     fit_pending: bool,
+    /// Where the drag that draws an example began, in pixels of the picture.
+    drag_from: Option<(f64, f64)>,
     texture: Option<(u64, egui::TextureHandle)>,
 }
 
@@ -119,6 +123,7 @@ impl App {
             shot: None,
             dialog: None,
             fit_pending: false,
+            drag_from: None,
             texture: None,
         };
         for f in files {
@@ -150,8 +155,13 @@ impl App {
             Kind::Image | Kind::Other | Kind::Mask => &IMAGE_EXTENSIONS,
             Kind::Design => &DESIGN_EXTENSIONS,
             Kind::Export => &OUTPUT_EXTENSIONS,
+            Kind::SaveMark | Kind::LoadMark => &["eh3dmark"],
         };
-        let export = (kind == Kind::Export).then(|| self.win.suggested_output());
+        let export = match kind {
+            Kind::Export => Some(self.win.suggested_output()),
+            Kind::SaveMark => Some("mark.eh3dmark".to_string()),
+            _ => None,
+        };
         self.dialog = Some(Dialog {
             kind,
             browser: Browser::new(self.folder(), extensions),
@@ -923,6 +933,61 @@ impl App {
         }
     }
 
+    fn train_section(&mut self, ui: &mut egui::Ui) {
+        let lang = self.win.lang;
+        Self::heading(ui, Msg::TrainTitle.tr(lang));
+        let mut drawing = self.win.train.drawing;
+        if ui
+            .checkbox(&mut drawing, Msg::DrawExamples.tr(lang))
+            .changed()
+        {
+            self.win.train.drawing = drawing;
+            self.drag_from = None;
+        }
+        ui.label(
+            egui::RichText::new(
+                Msg::ExampleCount.with(lang, &[&self.win.train.examples.len().to_string()]),
+            )
+            .color(DIM),
+        );
+        ui.horizontal(|ui| {
+            let some = !self.win.train.examples.is_empty();
+            if ui
+                .add_enabled(some, egui::Button::new(Msg::TrainButton.tr(lang)))
+                .clicked()
+            {
+                self.win.train_mark();
+            }
+            if ui
+                .add_enabled(some, egui::Button::new(Msg::ClearExamples.tr(lang)))
+                .clicked()
+            {
+                self.win.clear_examples();
+            }
+        });
+        ui.label(egui::RichText::new(self.win.mark_line()).color(DIM));
+        ui.horizontal(|ui| {
+            let ready = self.win.train.mark.is_some();
+            if ui
+                .add_enabled(ready, egui::Button::new(Msg::SaveMark.tr(lang)))
+                .clicked()
+            {
+                self.open_dialog(Kind::SaveMark);
+            }
+            if ui.button(Msg::LoadMark.tr(lang)).clicked() {
+                self.open_dialog(Kind::LoadMark);
+            }
+        });
+        self.fields(ui, Section::Train);
+        let can = self.win.train.mark.is_some() && self.win.image.is_some();
+        if ui
+            .add_enabled(can, egui::Button::new(Msg::FindMark.tr(lang)))
+            .clicked()
+        {
+            self.win.find_trained_mark();
+        }
+    }
+
     fn align_section(&mut self, ui: &mut egui::Ui) {
         let lang = self.win.lang;
         Self::heading(ui, Msg::AlignTitle.tr(lang));
@@ -930,6 +995,10 @@ impl App {
         let mut allow = self.win.cfg.allow_scale;
         if ui.checkbox(&mut allow, Msg::AllowScale.tr(lang)).changed() {
             self.win.set_allow_scale(allow);
+        }
+        let mut any = self.win.cfg.pair_any_turn;
+        if ui.checkbox(&mut any, Msg::PairAnyTurn.tr(lang)).changed() {
+            self.win.set_pair_any_turn(any);
         }
         self.fields(ui, Section::Align);
         if ui.button(Msg::Align.tr(lang)).clicked() {
@@ -977,6 +1046,7 @@ impl App {
                         self.pads_section(ui);
                         self.diff_section(ui);
                         self.reference_section(ui);
+                        self.train_section(ui);
                         self.align_section(ui);
                         self.batch_section(ui);
                         self.server_section(ui);
@@ -1045,7 +1115,24 @@ impl App {
             if response.double_clicked() {
                 self.fit_pending = true;
             }
-            if response.dragged() {
+            if self.win.train.drawing {
+                // a drag draws an example around a mark instead of moving the picture
+                let under = |p: Pos2| {
+                    let at = p - rect.min;
+                    self.win
+                        .viewport
+                        .to_image(f64::from(at.x), f64::from(at.y), w, h)
+                };
+                if response.drag_started() {
+                    self.drag_from = ui.input(|i| i.pointer.press_origin()).map(under);
+                }
+                if response.drag_stopped() {
+                    let to = response.interact_pointer_pos().map(under);
+                    if let (Some(from), Some(to)) = (self.drag_from.take(), to) {
+                        self.win.add_example(from, to);
+                    }
+                }
+            } else if response.dragged() {
                 let d = response.drag_delta();
                 self.win.viewport.pan_px(f64::from(d.x), f64::from(d.y));
             }
@@ -1213,6 +1300,41 @@ impl App {
                 );
             }
         }
+        // the examples of a mark, and the places where the trained mark was found with the way it is turned (clockwise on the screen)
+        for r in &self.win.train.examples {
+            let area = Rect::from_min_max(
+                self.screen(rect, r.x as f64, r.y as f64),
+                self.screen(rect, (r.x + r.w) as f64, (r.y + r.h) as f64),
+            );
+            let corners = [
+                area.left_top(),
+                area.right_top(),
+                area.right_bottom(),
+                area.left_bottom(),
+            ];
+            for (a, b) in corners.iter().zip(corners.iter().cycle().skip(1)) {
+                painter.line_segment([*a, *b], Stroke::new(2.0, ACCENT));
+            }
+        }
+        if let Some(mark) = &self.win.train.mark {
+            let reach = ((mark.w.min(mark.h) as f64 / 2.0 * zoom) as f32).max(8.0);
+            for f in &self.win.train.found {
+                let at = self.screen(rect, f.x, f.y);
+                let (sin, cos) = (f.angle_deg as f32).to_radians().sin_cos();
+                painter.circle_stroke(at, reach, Stroke::new(2.0, OK));
+                painter.line_segment(
+                    [at, at + egui::vec2(cos * reach, sin * reach)],
+                    Stroke::new(2.0, OK),
+                );
+                painter.text(
+                    at + egui::vec2(reach + 4.0, reach + 4.0),
+                    egui::Align2::LEFT_TOP,
+                    format!("{:.1}\u{00b0}  {:.2}", f.angle_deg, f.score),
+                    egui::FontId::proportional(12.0),
+                    OK,
+                );
+            }
+        }
         for d in self.win.design_px() {
             let at = self.screen(rect, d.0, d.1);
             let arm = 7.0;
@@ -1248,6 +1370,8 @@ impl App {
                     Kind::Export => self.win.export_isocam(&path),
                     Kind::Other => self.win.open_other(&path),
                     Kind::Mask => self.win.open_mask(&path),
+                    Kind::SaveMark => self.win.save_mark(&path),
+                    Kind::LoadMark => self.win.load_mark(&path),
                 };
                 if !done {
                     // the window stays open so that another file or name can be tried
@@ -1285,6 +1409,8 @@ fn show_dialog(ctx: &egui::Context, d: &mut Dialog, lang: Lang) -> Option<Outcom
         Kind::Export => Msg::ExportTitle,
         Kind::Other => Msg::OpenOtherTitle,
         Kind::Mask => Msg::OpenMaskTitle,
+        Kind::SaveMark => Msg::SaveMark,
+        Kind::LoadMark => Msg::LoadMark,
     };
     egui::Window::new(title.tr(lang))
         .open(&mut open)

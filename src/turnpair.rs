@@ -289,6 +289,22 @@ pub fn pair_turned(
     })
 }
 
+/// The design points and the marks found, in the order that goes into `align::fit`. Without settings the marks are paired by their places (`align::pair_nearest`: the same number of marks,
+/// the board nearly where the design says); with settings they are paired whatever the turn of the board, and a mark that is missing or extra is left out of both lists.
+pub fn pair_for_fit(
+    design: &[(f64, f64)],
+    measured: &[(f64, f64)],
+    any_turn: Option<&PairSettings>,
+) -> Result<PointLists, String> {
+    match any_turn {
+        Some(s) => Ok(pair_turned(design, measured, s)?.points(design, measured)),
+        None => Ok((
+            design.to_vec(),
+            crate::align::pair_nearest(design, measured)?,
+        )),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

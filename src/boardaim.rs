@@ -12,13 +12,14 @@
 //! again, or the marks are not found, the camera gives black or repeated frames, a limit is reached or the stage fails, the board is not moved any more. The order of the states is
 //! `Normal`, `Reduced`, `Hold`, `Abort`; `degrade` never returns a state below the one it was given.
 
-use crate::align::{fit, pair_nearest, Transform};
+use crate::align::{fit, Transform};
 use crate::capture::health::{fingerprint, mean, HealthSettings};
 use crate::capture::log::{Level, Log};
 use crate::capture::settle::{settle, SettleSettings};
 use crate::capture::{Camera, CapError, Code};
 use crate::charuco::solve::CameraOffset;
 use crate::fiducial::{find_with, Settings as MarkSettings};
+use crate::turnpair::{pair_for_fit, PairSettings};
 
 /// The keys of the configuration that the errors of this module name.
 pub const KEYS_NAMED: &[&str] = &[
@@ -197,6 +198,8 @@ pub struct Env {
     pub max_fit_rms_mm: f64,
     pub settle: SettleSettings,
     pub health: HealthSettings,
+    /// `None`: the marks are paired by their places and there must be as many as in the design. With settings they are paired whatever the turn of the board.
+    pub any_turn: Option<PairSettings>,
 }
 
 impl Env {
@@ -211,6 +214,7 @@ impl Env {
             max_fit_rms_mm: 0.2,
             settle: SettleSettings::default(),
             health: HealthSettings::default(),
+            any_turn: None,
         }
     }
 }
@@ -248,7 +252,7 @@ pub struct Outcome {
 pub fn locate(frame: &crate::image::Gray, env: &Env) -> Result<Transform, CapError> {
     let marks = find_with(frame, &env.marks, env.threshold)
         .map_err(|e| CapError::new(Code::AlignNoMarks, e))?;
-    if marks.len() != env.design.len() {
+    if env.any_turn.is_none() && marks.len() != env.design.len() {
         return Err(CapError::new(
             Code::AlignNoMarks,
             format!(
@@ -266,9 +270,9 @@ pub fn locate(frame: &crate::image::Gray, env: &Env) -> Result<Transform, CapErr
                 .apply(((m.x - cx) * env.mm_per_px, (m.y - cy) * env.mm_per_px))
         })
         .collect();
-    let paired =
-        pair_nearest(&env.design, &measured).map_err(|e| CapError::new(Code::AlignNoMarks, e))?;
-    let t = fit(&env.design, &paired, false).map_err(|e| CapError::new(Code::AlignNoMarks, e))?;
+    let (design, paired) = pair_for_fit(&env.design, &measured, env.any_turn.as_ref())
+        .map_err(|e| CapError::new(Code::AlignNoMarks, e))?;
+    let t = fit(&design, &paired, false).map_err(|e| CapError::new(Code::AlignNoMarks, e))?;
     if t.rms_mm > env.max_fit_rms_mm {
         return Err(CapError::new(
             Code::AlignNoMarks,
@@ -597,6 +601,40 @@ mod tests {
         let out = run(&mut r, &AimSettings::default());
         assert_eq!(out.evidence, "simulator");
         assert!(crate::convention::EVIDENCE.contains(&out.evidence));
+    }
+
+    #[test]
+    fn a_board_turned_far_is_aligned_only_when_the_marks_are_paired_for_any_turn() {
+        // a design with no turn that leaves it looking the same
+        let design = vec![(-30.0, -20.0), (30.0, -20.0), (5.0, 18.0)];
+        let aim = AimSettings {
+            max_step_mm: 50.0,
+            max_step_deg: 45.0,
+            max_total_mm: 500.0,
+            max_steps: 8,
+            ..AimSettings::default()
+        };
+        let turned = |any_turn| {
+            let mut r = rig(off(0.0, 0.0, 130.0));
+            r.world.lock().unwrap().scene = Scene::Fiducials {
+                design: design.clone(),
+                mm_per_px: 0.25,
+                radius_px: 10.0,
+            };
+            r.env.design = design.clone();
+            r.env.any_turn = any_turn;
+            let out = run(&mut r, &aim);
+            (out, pose(&r))
+        };
+        let (out, _) = turned(None);
+        assert!(
+            out.result.is_err() || out.steps[0].error_deg < 100.0,
+            "by place the turn of the board is not the one that is seen"
+        );
+        let (out, p) = turned(Some(crate::turnpair::PairSettings::default()));
+        assert!(out.result.is_ok(), "{:?}", out.result);
+        assert!((out.steps[0].error_deg - 130.0).abs() < 1.0);
+        assert!(p.theta_deg.abs() < 0.2 && p.dx.hypot(p.dy) < 0.1, "{p:?}");
     }
 
     #[test]
