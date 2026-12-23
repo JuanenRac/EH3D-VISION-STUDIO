@@ -23,7 +23,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**正直さの確認 - 現在実際に動くもの：** Rust ライブラリとコマンドライン プログラム（`eh3d-vision`）で、コンピューター上で実行される 980 件のテストがあります：画像から丸い基準マークを見つけ、画素をミリメートルに変換し、基板を設計どおりの位置に合わせる回転と移動量を計算します。ウィンドウ（`--features gui` でビルドする `eh3d-vision-gui` プログラム）があり、画像を開き、マークを座標つきで表示し、スケールを設定し、グリッドからレンズの歪みを求め、設計と位置合わせして ISOCAM 用のオプションを書き出しますが、ウィンドウはまだ画面で確認していません。機械では試しておらず、実際のファイルの集まりでも確認していません。
+**正直さの確認 - 現在実際に動くもの：** Rust ライブラリとコマンドライン プログラム（`eh3d-vision`）で、コンピューター上で実行される 987 件のテストがあります：画像から丸い基準マークを見つけ、画素をミリメートルに変換し、基板を設計どおりの位置に合わせる回転と移動量を計算します。ウィンドウ（`--features gui` でビルドする `eh3d-vision-gui` プログラム）があり、画像を開き、マークを座標つきで表示し、スケールを設定し、グリッドからレンズの歪みを求め、設計と位置合わせして ISOCAM 用のオプションを書き出しますが、ウィンドウはまだ画面で確認していません。機械では試しておらず、実際のファイルの集まりでも確認していません。
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | バージョン | `0.2.1` |
 | 成熟度 | 機能する |
-| テスト | 980 |
+| テスト | 987 |
 | 技術スタック | Rust |
 | 実機での動作 | 未試験：ここにあるものは機械で動かしたことがありません |
 
@@ -52,7 +52,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|---|
 | コア | 🟡 | 画像から丸い基準マークを見つけ、画素をミリメートルに変換し、基板を設計どおりの位置に合わせる回転と移動量を計算します。コンピューター上で通常入力と破損入力でテスト済み。実際のファイルの集まりでは未確認。 |
 | コマンドライン | 🟡 | `eh3d-vision` はライブラリと同じ関数を実行して結果を表示します。エラーはメッセージと 0 以外の終了コードで返ります。 |
-| テスト | 🟡 | 980 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力に加え、ノイズ、誤った露出、無効または欠落したフレーム、マークに見えるほこり、途切れた画像ファイルを加え、再取得される基板上の模擬カメラを含みます。 |
+| テスト | 🟡 | 987 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力に加え、ノイズ、誤った露出、無効または欠落したフレーム、マークに見えるほこり、途切れた画像ファイルを加え、再取得される基板上の模擬カメラを含みます。 |
 | セキュリティ | 🟡 | 安全な Rust のみ（`forbid(unsafe_code)`；unsafe はカメラのバックエンドを専用機能でビルドしたときの小さな部分だけ）。受け取ったファイルでパニックせず、不正な値は理由付きのエラーになります。独立したレビューはありません。 |
 | ウィンドウ | 🟠 | 作成済み（egui、`--features gui`、プログラム `eh3d-vision-gui`）：画像を開く／ドロップする、マークを座標つきで見る、大きさが既知のマークでスケールを設定する、グリッドからレンズの歪みを求める、CSV の設計と位置合わせする、ISOCAM 用オプションを書き出す。ロジックはテスト済みですが、まだ画面での確認はしていません。 |
 | ライブカメラ | 🟠 | カメラ層、校正ボード、基板の位置合わせは書かれ、模擬カメラと模擬ステージで試験済みです。Windows、V4L2、libcamera のバックエンドは骨組みで、実際のカメラ、レンズ、基板では何も動かしていません。 |
@@ -129,7 +129,7 @@ EH3D-VISION-STUDIO は EH3D Fabrication Suite のプログラムの一つです�
 * **サーバーの規約での結果:** `eh3d-vision server send fiducials|focus|blobs 画像` は、EH3D-SERVER の `vision` プラグインとカメラ越しに見るプログラムが共有する形で結果を保管します。形式 `application/json`、スキーマ `eh3d.vision.result/1` のファイル `vision-<種類>.json` で、画像のサイズと SHA-256、その種類の検出結果（`fiducials` `{x, y, radius_px, score}`、`focus` `{score, sharp}`、`blobs` `{x, y, area_px}`。`barcode` は検査はしますが作りません。ここにはコードを読むものがないためです）、単位（`px`）、証拠（`--evidence camera|simulator` がなければ `picture`。ファイルがカメラ由来かどうかはプログラムには分かりません）を持ちます。`server check ファイル.json` は文書が規約に沿っているかを答え、沿っていない部分を示します。沿っていない文書は送る前に拒否されます。ピント確認の点数は、鮮鋭度が `focus_reference` のとき 50 です。
 * **サーバーの模擬ステーション:** `eh3d-vision server detect fiducials|barcode|focus|blobs 画像 [--seed N] [--artifact]` は、サーバーの `vision` プラグイン（`POST /api/v1/work/jobs`、開始して終了まで読み取り）に、画像のサイズとハッシュとシードから作り出す結果を求めます。毎回同じで（`evidence: simulator`）、ジョブのビューに入るか、アーティファクトとして保管されます。`station::simulate` はメモリ上のサーバーが応答に使うプラグインの移植で、ジョブ・結果・アーティファクトの流れ全体をネットワークなしでここでテストします。実際のサーバーに対しては実行していません。
 * **ネットワーク上のサーバー検索（本物のスイッチ）:** `eh3d-vision server discover` は、ローカルネットワークで `_eh3d._tcp` に応答するサーバーの `ホスト:ポート` を一覧にします。`server_mdns` がオフ（既定）の間は何もしません。共有クライアントのリゾルバーを使うには `--features mdns` でビルドする必要があります（リリース版はそうなっています）。見つかるのは人が選ぶ候補で、ネットワーク上のどの機器でも応答できるため、自動では決して接続しません。
-* **1つの見本から学習するマーク、大きく回転した基板、安全なサーバー一覧：** `eh3d-vision train 画像 --rect X,Y,W,H --output ファイル` はマークの周りを切り出した長方形の平均をマークのファイルとして保存し（`--replace` がない限り既存のファイルには書き込みません）、`eh3d-vision locate --mark ファイル 画像` は相関で再び見つけます。必要なら一定の刻みで回転させ、位置・角度・スコアを返します（`vision.cfg` の `train_*` キー）。`eh3d-vision pair 設計.csv 測定.csv --any-turn` は基板の回転に関係なく、欠けたマークや余分なマークがあってもマークを設計と対応付け、二通りが同じくらい説明できる場合は拒否します（`pair_*` キー）。`discovery` はネットワークで応答したものを、形式の正しい少数のローカル候補にし（`find_server_*` キー）、`server discover` とウィンドウはその候補だけを一覧にします。コマンドは `vision.cfg` か `--lang` の言語で答え、`--json` で JSON を出し、終了コード 0（完了）、1（実行できなかった、または検証に合格しなかった：見本が一致しない、隣と区別できないマーク、マークが見つからない、対応付けできないマーク）、2（使い方の誤り）で終わります。すべて描いた画像とそれを描いた真値で試しています。見て、動かし、もう一度見るループは今も位置で対応付けており、ウィンドウはまだマークを学習しません。
+* **1つの見本から学習するマーク、大きく回転した基板、安全なサーバー一覧：** `eh3d-vision train 画像 --rect X,Y,W,H --output ファイル` はマークの周りを切り出した長方形の平均をマークのファイルとして保存し（`--replace` がない限り既存のファイルには書き込みません）、`eh3d-vision locate --mark ファイル 画像` は相関で再び見つけます。必要なら一定の刻みで回転させ、位置・角度・スコアを返します（`vision.cfg` の `train_*` キー）。`eh3d-vision pair 設計.csv 測定.csv --any-turn` は基板の回転に関係なく、欠けたマークや余分なマークがあってもマークを設計と対応付け、二通りが同じくらい説明できる場合は拒否します（`pair_*` キー）。`discovery` はネットワークで応答したものを、形式の正しい少数のローカル候補にし（`find_server_*` キー）、`server discover` とウィンドウはその候補だけを一覧にします。コマンドは `vision.cfg` か `--lang` の言語で答え、`--json` で JSON を出し、終了コード 0（完了）、1（実行できなかった、または検証に合格しなかった：見本が一致しない、隣と区別できないマーク、マークが見つからない、対応付けできないマーク）、2（使い方の誤り）で終わります。すべて描いた画像とそれを描いた真値で試しています。`align --any-turn`（または `vision.cfg` の `pair_any_turn`、初期状態はオフ）を使うと、基板がどの角度に回転していてもマークを対応付けて位置合わせします。ウィンドウでは、画像上に描いた矩形からマークを学習し、保存して再び見つけられます。
 * **モーションJPEGフレームの読み取り、印刷する点のカード、画像の照明、テープの穴：** `eh3d-vision jpeg フレーム` はベースラインJPEGのフレームを `mjpeg_max_bytes` と `mjpeg_max_pixels` の範囲で明るさまで読み取ります。途切れたフレーム、あり得ない場所のマーカー、あり得ないテーブル、何十億画素ものサイズは、変わらないコード（`jpeg_truncated`、`jpeg_bad_marker`、`jpeg_bad_table`、`jpeg_bad_size`、`jpeg_unsupported`、`jpeg_bad_data`）で拒否され、パニックにはなりません。`eh3d-vision calib-card` は 100 % で印刷する丸い点のカードをミリメートル単位で描き、毎回同じで、ページに収まらなければ拒否します（`card_*` キー）。`eh3d-vision light-check 画像` は画像の照明が良好か（平均、白飛びの割合、ゾーン、傾き。`light_*` キー）と、良くない理由を示し、良くなければ終了コード 1 です。`eh3d-vision tape-locate 画像` は部品テープの穴、テープのピッチとの比較、ポケットを見つけます（`tape_*` キー）。すべて固定シードで描いた画像とフレームで試しており、カメラは使わず、カードは印刷せず、テープは撮影していません。
 * **サブピクセルのエッジと不確かさ:** `eh3d-vision edge 画像 --from X,Y --to X,Y` は、エッジをまたぐ線に沿って画像を読み（双一次、`edge_step_px` 間隔）、線の両端を 2 つの平坦部とみなして、プロファイルが両者の中間レベルを横切る位置を求め、線に沿った位置と画像内の位置、コントラスト、遷移の幅、不確かさ（1 標準偏差：平坦部のノイズに 8 ビットの丸めを加えたものを、交差点の傾きで割ったもの）を出します。不確かさが `edge_max_uncertainty_px` を超えると終了コードは 1 で、エッジのない線は `edge_flat` です。1 ピクセルより鋭いエッジは最大 0.05 px 傾くことがあります。
 * **ヒストグラムと自動しきい値:** `eh3d-vision histogram 画像 --bins N` は、グレーレベルを 8〜256 のグループにして、大津（マーク検索が使うもの）、isodata、三角形法の切れ目、大津の 2 グループが説明する分散の割合、黒と白のピクセルの割合、3 つの切れ目が一致するか（8 レベル以内）を出します。一致しない場合は、照明か `vision.cfg` の `threshold` を見直してください。
@@ -159,7 +159,7 @@ EH3D-VISION-STUDIO は EH3D Fabrication Suite のプログラムの一つです�
 
 ```text
 eh3d-vision find IMAGE [--light] [--min-diam PX] [--max-diam PX] [--known-mm D] [--refine] [--undistort] [--flatten PX]   the round marks found (--known-mm gives millimetres, --refine the centre to a fraction of a pixel with a confidence, --undistort straightens the places with lens_k1 and lens_k2 of vision.cfg, --flatten takes uneven light out first)
-eh3d-vision align DESIGN.csv MEASURED.csv [--scale] [--pair-nearest] [--isocam-args] [--max-rms 0.1] [--max-stretch 0.01]
+eh3d-vision align DESIGN.csv MEASURED.csv [--scale] [--pair-nearest] [--any-turn] [--isocam-args] [--max-rms 0.1] [--max-stretch 0.01]
 eh3d-vision crosses IMAGE [--turned] [--light] [--min-size PX] [--max-size PX] [--flatten PX]   the cross-shaped marks found (plus signs; with --turned the arms may have any angle and the angle is printed)
 eh3d-vision inspect IMAGE --package NAME [--table FILE] [--mm-per-px V] [--tolerance MM] [--max-angle DEG] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   each part of a picture compared with the body of its package from a table (CSV with package, body_long_mm, body_short_mm), one verdict per part; exit 1 when a part fails
 eh3d-vision shots (--package NAME [--table FILE] | --body-long MM --body-short MM) --fov-w MM --fov-h MM [--overlap F] [--margin MM] [--output FILE] [--replace]   the places of the camera that cover a part bigger than its field (millimetres from the centre of the part), row after row, as CSV; no camera is needed
@@ -218,7 +218,7 @@ cargo run --release --features gui --bin eh3d-vision-gui -- --shot screen.png --
 
 ## 🧪 テスト
 
-テストは 980 件あります（`cargo test`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy`、`python -I tools/ci_validate.py` も実行します。
+テストは 987 件あります（`cargo test`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy`、`python -I tools/ci_validate.py` も実行します。
 
 ## 🏗️ ビルドとリリース
 
@@ -353,7 +353,7 @@ EH3D-VISION-STUDIO/
 
 **現時点で分かっている制限**
 
-* ウィンドウはまだ画面で確認していません。`align` と、見て・動かし・もう一度見るループはマークを位置で設計と対応付けるため、そこでは大きく回転した基板や欠けたマークは拒否されます（`pair --any-turn` は対応付けできます）。
+* ウィンドウはまだ画面で確認していないため、マークの例を描く操作も未確認です。`pair_any_turn`（または `align --any-turn`）を指定しない限り、`align` と、見て・動かし・もう一度見るループはマークを位置で設計と対応付けるため、大きく回転した基板や欠けたマークは拒否されます。
 * 機械でも実際のファイルの集まりでも試しておらず、独立したレビューも受けていません。
 * 読むのは画像ファイルで、ライブカメラは模擬でのみ動き（Windows、V4L2、libcamera のバックエンドは実機で試していない骨組み）、見つけるのは丸いマーク、四角いマーク、十字形のマークだけで、テストが描いた画像で試しただけで、実際の基板の写真では試していません。部品の回転はその画素から長方形として測るため、長方形でない部品には長軸の回転が与えられます。
 * サーバーには `vision` プラグインがあり、`server send fiducials|focus|blobs` と `server detect` はその規約に従います。それ以外の結果と機械の設定は、ストアのアーティファクト（結果は `POST /api/v1/artifacts`、機械の設定は `GET /api/v1/artifacts` と `GET /api/v1/artifacts/{id}`）として、独自の名前と形式（`vision-<kind>.json`、`vision-<machine>.cfg`）で保存します。現時点ではすべて、メモリ上のサーバーとループバックのソケットに対してのみテストしており、本物のサーバーでは試していません。mDNS によるサーバー検索（`server_mdns`）には `--features mdns` でビルドしたプログラムが必要で、台本どおりに動くリゾルバーでしか試していません。

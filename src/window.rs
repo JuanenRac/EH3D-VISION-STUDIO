@@ -6,7 +6,7 @@
 //! The state of the window without a screen: the picture, the marks found in it, the scale, the distortion of the lens, the design and the alignment. Everything the window does is decided
 //! here, in code that is tested; the file `gui.rs` (built with the `gui` feature) only draws this state and passes on what the person does.
 
-use crate::align::{fit, isocam_args, pair_nearest, Transform};
+use crate::align::{fit, isocam_args, Transform};
 use crate::config::Config;
 use crate::correlate::Match;
 use crate::diff::Diff;
@@ -28,6 +28,8 @@ use crate::ring::Ring;
 use crate::scale::Scale;
 use crate::shots::Plan;
 use crate::tools::ShapeMark;
+use crate::trainpanel::TrainPanel;
+use crate::turnpair::pair_for_fit;
 use crate::viewport::Viewport;
 use std::path::{Path, PathBuf};
 
@@ -58,6 +60,7 @@ pub enum Section {
     Pads,
     Diff,
     Edge,
+    Train,
 }
 
 /// A value of the configuration that the person can edit in the window.
@@ -167,6 +170,22 @@ pub enum Status {
         turn: f64,
     },
     Exported(String),
+    /// How many examples of a mark are drawn.
+    ExampleCount(usize),
+    /// A drag that is not an example: the sides it needs, in pixels.
+    ExampleSize {
+        least: usize,
+        most: usize,
+    },
+    NeedTrainedMark,
+    /// The mark that was trained or read.
+    MarkReady {
+        w: usize,
+        h: usize,
+        samples: usize,
+    },
+    MarkSaved(String),
+    MarkFound(usize),
     Failed(String),
     BadValue(Msg),
     NeedImage,
@@ -335,6 +354,18 @@ impl Status {
                 Msg::Aligned.with(lang, &[&show(*dx, 3), &show(*dy, 3), &show(*turn, 3)])
             }
             Status::Exported(name) => Msg::Exported.with(lang, &[name]),
+            Status::ExampleCount(n) => Msg::ExampleCount.with(lang, &[&n.to_string()]),
+            Status::ExampleSize { least, most } => {
+                Msg::ExampleSize.with(lang, &[&least.to_string(), &most.to_string()])
+            }
+            Status::NeedTrainedMark => Msg::NoTrainedMark.tr(lang).to_string(),
+            Status::MarkReady { w, h, samples } => Msg::MarkReady.with(
+                lang,
+                &[&w.to_string(), &h.to_string(), &samples.to_string()],
+            ),
+            Status::MarkSaved(name) => Msg::Exported.with(lang, &[name]),
+            Status::MarkFound(0) => Msg::LocateNone.tr(lang).to_string(),
+            Status::MarkFound(n) => Msg::LocateCount.with(lang, &[&n.to_string()]),
             Status::Failed(e) => Msg::Failed.with(lang, &[e]),
             Status::BadValue(m) => Msg::BadValue.with(lang, &[m.tr(lang)]),
             Status::NeedImage => Msg::NeedImage.tr(lang).to_string(),
@@ -398,6 +429,9 @@ impl Status {
                 | Status::GridCount { .. }
                 | Status::TooLarge { .. }
                 | Status::SameFile
+                | Status::ExampleSize { .. }
+                | Status::NeedTrainedMark
+                | Status::MarkFound(0)
                 | Status::ConfigProblem(_)
         )
     }
@@ -425,7 +459,9 @@ pub enum Verdict {
 #[derive(Debug, Clone)]
 pub struct Alignment {
     pub transform: Transform,
-    /// The marks in millimetres, in the order of the design points.
+    /// The design points that were paired with a mark: all of them, unless the marks were paired for any turn and one was missing.
+    pub design: Vec<(f64, f64)>,
+    /// The marks in millimetres, in the order of `design`.
     pub measured: Vec<(f64, f64)>,
     pub verdict: Verdict,
 }
@@ -517,6 +553,8 @@ fn field_text(cfg: &Config, key: &str) -> String {
         "diff_max_changed" => cfg.diff_max_changed.to_string(),
         "edge_step_px" => cfg.edge_step_px.to_string(),
         "edge_max_uncertainty_px" => cfg.edge_max_uncertainty_px.to_string(),
+        "train_turn_max_deg" => cfg.train_turn_max_deg.to_string(),
+        "train_min_score" => cfg.train_min_score.to_string(),
         _ => String::new(),
     }
 }
@@ -574,6 +612,8 @@ pub struct Window {
     pub design: Vec<(f64, f64)>,
     pub design_path: Option<PathBuf>,
     pub alignment: Option<Alignment>,
+    /// The training of a mark: the examples, the mark and where it was found.
+    pub train: TrainPanel,
     pub viewport: Viewport,
     pub status: Status,
     /// The report of a folder that is being read in a thread, with the folder it is written in.
@@ -679,6 +719,8 @@ impl Window {
                 Msg::EdgeMaxUncertainty,
                 Section::Edge,
             ),
+            ("train_turn_max_deg", Msg::TurnSearch, Section::Train),
+            ("train_min_score", Msg::MarkMinScore, Section::Train),
         ]
         .into_iter()
         .map(|(key, label, section)| FieldState {
@@ -718,6 +760,7 @@ impl Window {
             design: Vec::new(),
             design_path: None,
             alignment: None,
+            train: TrainPanel::default(),
             viewport: Viewport::default(),
             status: config_problem.map_or(Status::Ready, Status::ConfigProblem),
             batch_job: None,
@@ -780,6 +823,20 @@ impl Window {
         self.alignment = None;
     }
 
+    pub fn set_pair_any_turn(&mut self, on: bool) {
+        self.cfg.pair_any_turn = on;
+        self.alignment = None;
+    }
+
+    /// Whether a path is the picture or the design that was opened, which are never written over.
+    pub(crate) fn is_opened_file(&self, path: &Path) -> bool {
+        self.image
+            .iter()
+            .map(|i| i.path.as_path())
+            .chain(self.design_path.as_deref())
+            .any(|p| same_file(p, path))
+    }
+
     /// The centre of the picture in pixels and the distance from it to a corner, which the correction of the lens is worked from.
     fn picture(&self) -> Option<((f64, f64), f64)> {
         let img = self.image.as_ref()?;
@@ -826,6 +883,7 @@ impl Window {
                 self.matches.clear();
                 self.row = None;
                 self.changes = None;
+                self.train.forget_picture();
                 self.detect();
                 self.status = Status::Opened { name, w, h };
                 true
@@ -1033,7 +1091,8 @@ impl Window {
         }
     }
 
-    /// Works out the turn, the shift and (if allowed) the size that take the design to the marks. The marks are paired with the design points by their places, so their order does not matter.
+    /// Works out the turn, the shift and (if allowed) the size that take the design to the marks. The order of the marks does not matter: they are paired with the design points by their places,
+    /// or whatever the turn of the board when `pair_any_turn` says so.
     pub fn align(&mut self) -> bool {
         if self.image.is_none() {
             self.status = Status::NeedImage;
@@ -1047,12 +1106,15 @@ impl Window {
             self.status = Status::NeedDesign;
             return false;
         }
-        let result = pair_nearest(&self.design, &measured).and_then(|paired| {
-            let t = fit(&self.design, &paired, self.cfg.allow_scale)?;
-            Ok((t, paired))
-        });
+        let any_turn = self.cfg.pair_any_turn.then(|| self.cfg.pair_settings());
+        let result = pair_for_fit(&self.design, &measured, any_turn.as_ref()).and_then(
+            |(design, paired)| {
+                let t = fit(&design, &paired, self.cfg.allow_scale)?;
+                Ok((t, design, paired))
+            },
+        );
         match result {
-            Ok((t, paired)) => {
+            Ok((t, design, paired)) => {
                 let verdict = judge(&t, self.cfg.max_rms, self.cfg.max_stretch);
                 self.status = Status::Aligned {
                     dx: t.dx,
@@ -1061,6 +1123,7 @@ impl Window {
                 };
                 self.alignment = Some(Alignment {
                     transform: t,
+                    design,
                     measured: paired,
                     verdict,
                 });
@@ -1154,6 +1217,15 @@ impl Window {
             ),
         };
         lines.push(verdict);
+        if a.design.len() < self.design.len() {
+            lines.push((
+                Msg::PairedSome.with(
+                    lang,
+                    &[&a.design.len().to_string(), &self.design.len().to_string()],
+                ),
+                true,
+            ));
+        }
         lines
     }
 
@@ -1163,7 +1235,7 @@ impl Window {
         if a.verdict != Verdict::Accepted {
             return None;
         }
-        Some(isocam_args(&self.design, &a.measured))
+        Some(isocam_args(&a.design, &a.measured))
     }
 
     /// The name offered for the file of the options of ISOCAM.
@@ -1236,7 +1308,7 @@ impl Window {
             return Vec::new();
         };
         let to_px = |m: (f64, f64)| (centre.0 + m.0 / s.mm_per_px, centre.1 - m.1 / s.mm_per_px);
-        self.design
+        a.design
             .iter()
             .zip(&a.measured)
             .map(|(d, found)| {
@@ -1363,7 +1435,7 @@ mod tests {
     fn a_new_window_waits_for_a_picture() {
         let w = window();
         assert_eq!(w.status, Status::Ready);
-        assert_eq!(w.fields.len(), 60);
+        assert_eq!(w.fields.len(), 62);
         assert_eq!(w.fields[0].text, "auto");
         assert_eq!(w.fields[1].text, "8");
         assert!(!w.light_marks());
@@ -1578,6 +1650,47 @@ mod tests {
         assert_eq!(w.design_px().len(), 4);
     }
 
+    #[test]
+    fn a_turned_board_with_a_mark_missing_is_aligned_when_pairing_for_any_turn_is_on() {
+        let s = Scratch::new("any-turn");
+        let mut w = calibrated(&s);
+        let measured = w.marks_mm().unwrap();
+        let known = Transform {
+            dx: 1.0,
+            dy: -0.5,
+            theta_deg: 40.0,
+            scale: 1.0,
+            rms_mm: 0.0,
+        };
+        // the design has one point more than the picture shows
+        let mut text = String::new();
+        for m in &measured {
+            let d = known.inverse(*m);
+            text.push_str(&format!("{},{}\n", d.0, d.1));
+        }
+        text.push_str("33.0,41.0\n");
+        let file = s.path("design.csv");
+        fs::write(&file, text).unwrap();
+        assert!(w.load_design(&file));
+        assert!(!w.cfg.pair_any_turn);
+        assert!(!w.align(), "by place the numbers of marks must be the same");
+        w.set_pair_any_turn(true);
+        w.cfg.pair_max_turn_deg = 45.0;
+        w.align();
+        // the four marks are the corners of a rectangle, which looks the same after half a turn: only the turn that is allowed tells them apart
+        let a = w
+            .alignment
+            .as_ref()
+            .unwrap_or_else(|| panic!("{:?}", w.status));
+        assert!((a.transform.theta_deg - 40.0).abs() < 1e-6, "{a:?}");
+        assert_eq!(a.design.len(), 4);
+        assert_eq!(w.residuals().len(), 4);
+        assert_eq!(w.design_px().len(), 5);
+        let lines = w.alignment_lines();
+        assert!(lines.last().unwrap().0.contains("4 of 5"), "{lines:?}");
+        assert_eq!(w.isocam_lines().unwrap().len(), 4);
+    }
+
     /// A window with a picture of 200 x 100 pixels at half a millimetre a pixel, and an alignment worked out by hand.
     fn hand_made_alignment() -> Window {
         let mut w = window();
@@ -1589,6 +1702,7 @@ mod tests {
         w.scale = Some(Scale { mm_per_px: 0.5 });
         w.design = vec![(0.0, 0.0), (10.0, 0.0)];
         w.alignment = Some(Alignment {
+            design: w.design.clone(),
             transform: Transform {
                 dx: 1.0,
                 dy: 0.0,

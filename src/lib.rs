@@ -70,6 +70,7 @@ pub mod station;
 pub mod tape;
 pub mod tools;
 pub mod train;
+pub mod trainpanel;
 pub mod turnpair;
 pub mod viewport;
 pub mod window;

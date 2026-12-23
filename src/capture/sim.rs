@@ -31,6 +31,12 @@ pub enum Scene {
         mm_per_px: f64,
         radius_px: f64,
     },
+    /// A mark of any shape (the picture `mark`, on the same light ground as the discs) at the places of the design, which the pose of the board moves and turns.
+    Stamps {
+        design: Vec<(f64, f64)>,
+        mm_per_px: f64,
+        mark: Gray,
+    },
     /// A picture that is shown as it is (a calibration board drawn by `charuco`); what is outside it is grey.
     Picture(Gray),
 }
@@ -125,6 +131,26 @@ pub fn render(scene: &Scene, look: &Look, w: usize, h: usize) -> Gray {
             }
             g
         }
+        Scene::Stamps {
+            design,
+            mm_per_px,
+            mark,
+        } => {
+            let mut g = Gray::blank(w, h, 220).expect("a frame of a legal size");
+            for &place in design {
+                let (x, y) = look.pose.apply(place);
+                stamp(
+                    &mut g,
+                    mark,
+                    (
+                        w as f64 / 2.0 + x / mm_per_px,
+                        h as f64 / 2.0 + y / mm_per_px,
+                    ),
+                    look.pose.theta_deg,
+                );
+            }
+            g
+        }
     };
     if (k - 1.0).abs() > 1e-9 {
         for v in &mut frame.data {
@@ -132,6 +158,38 @@ pub fn render(scene: &Scene, look: &Look, w: usize, h: usize) -> Gray {
         }
     }
     frame
+}
+
+/// Draws `mark` centred at `centre` (pixels) and turned by `turn_deg`, clockwise on the screen as the pose of the board turns. Each pixel is read from the mark between its four
+/// neighbours; what falls outside the mark is left as it was.
+fn stamp(g: &mut Gray, mark: &Gray, centre: (f64, f64), turn_deg: f64) {
+    if !(centre.0.is_finite() && centre.1.is_finite()) || mark.w == 0 || mark.h == 0 {
+        return;
+    }
+    let (s, c) = turn_deg.to_radians().sin_cos();
+    let reach = (mark.w as f64).hypot(mark.h as f64) / 2.0 + 1.0;
+    let span = |at: f64, most: usize| {
+        let low = (at - reach).floor().clamp(0.0, most as f64) as usize;
+        let high = (at + reach).ceil().clamp(0.0, most as f64) as usize;
+        low..high
+    };
+    let (mx, my) = ((mark.w - 1) as f64 / 2.0, (mark.h - 1) as f64 / 2.0);
+    for y in span(centre.1, g.h) {
+        for x in span(centre.0, g.w) {
+            let (dx, dy) = (x as f64 - centre.0, y as f64 - centre.1);
+            let (u, v) = (c * dx + s * dy + mx, -s * dx + c * dy + my);
+            if u < 0.0 || v < 0.0 || u > (mark.w - 1) as f64 || v > (mark.h - 1) as f64 {
+                continue;
+            }
+            let (u0, v0) = (u.floor() as usize, v.floor() as usize);
+            let (u1, v1) = ((u0 + 1).min(mark.w - 1), (v0 + 1).min(mark.h - 1));
+            let (fu, fv) = (u - u0 as f64, v - v0 as f64);
+            let at = |a: usize, b: usize| f64::from(mark.data[b * mark.w + a]);
+            let top = at(u0, v0) * (1.0 - fu) + at(u1, v0) * fu;
+            let bottom = at(u0, v1) * (1.0 - fu) + at(u1, v1) * fu;
+            g.data[y * g.w + x] = (top * (1.0 - fv) + bottom * fv).round().clamp(0.0, 255.0) as u8;
+        }
+    }
 }
 
 /// What goes wrong with the frames of a camera.
