@@ -1435,7 +1435,7 @@ mod tests {
     fn a_new_window_waits_for_a_picture() {
         let w = window();
         assert_eq!(w.status, Status::Ready);
-        assert_eq!(w.fields.len(), 60);
+        assert_eq!(w.fields.len(), 62);
         assert_eq!(w.fields[0].text, "auto");
         assert_eq!(w.fields[1].text, "8");
         assert!(!w.light_marks());
@@ -1658,7 +1658,7 @@ mod tests {
         let known = Transform {
             dx: 1.0,
             dy: -0.5,
-            theta_deg: 100.0,
+            theta_deg: 40.0,
             scale: 1.0,
             rms_mm: 0.0,
         };
@@ -1675,14 +1675,14 @@ mod tests {
         assert!(!w.cfg.pair_any_turn);
         assert!(!w.align(), "by place the numbers of marks must be the same");
         w.set_pair_any_turn(true);
-        w.cfg.pair_max_turn_deg = 150.0;
+        w.cfg.pair_max_turn_deg = 45.0;
         w.align();
         // the four marks are the corners of a rectangle, which looks the same after half a turn: only the turn that is allowed tells them apart
         let a = w
             .alignment
             .as_ref()
             .unwrap_or_else(|| panic!("{:?}", w.status));
-        assert!((a.transform.theta_deg - 100.0).abs() < 1e-6, "{a:?}");
+        assert!((a.transform.theta_deg - 40.0).abs() < 1e-6, "{a:?}");
         assert_eq!(a.design.len(), 4);
         assert_eq!(w.residuals().len(), 4);
         assert_eq!(w.design_px().len(), 5);
