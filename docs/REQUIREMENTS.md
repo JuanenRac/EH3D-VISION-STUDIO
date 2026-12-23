@@ -2,7 +2,7 @@
 
 This register is the single source of the state of each capability: `STATUS.md` and the README files cite it and never state a state that it does not. A state is one of `planned`, `prototype`, `implemented` and `validated`. `validated` means that a person has run the capability on a real machine and the evidence of the manifest says `bench` or `field`; nothing here is validated, because no photograph of a real board and no real camera has been used.
 
-The register has 62 requirements: 47 implemented, 11 prototype, 4 planned and 0 validated. By progress: 47 done, 11 partial, 0 pending and 4 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
+The register has 65 requirements: 50 implemented, 11 prototype, 4 planned and 0 validated. By progress: 50 done, 11 partial, 0 pending and 4 blocked. High coverage is not proof of correctness, so each row says how it is checked: the test that names it, and what it shows.
 
 ## How to read the register
 
@@ -116,3 +116,6 @@ The check is `tests/reqs.rs`: it reads this table, finds each test and fails whe
 | VSTD-060 | Every example written in the help runs. | implemented | done | host-test | `newcli::every_example_of_the_help_runs` | - |
 | VSTD-061 | A configuration file that is wrong stops every command, and the window makes no correction nor options for ISOCAM from the default values. | implemented | done | host-test | `exchange::find_refine_prints_the_centre_to_a_fraction_of_a_pixel_and_a_confidence` | The window part is tested without a screen. |
 | VSTD-062 | The axis of the nozzle is not worked out from a part that is not of the size of the package. | implemented | done | host-test | `src/offset::a_spot_that_is_not_the_part_does_not_move_the_axis_of_the_nozzle` | A speck of the size of the package cannot be told apart. |
+| VSTD-063 | The window trains a mark from rectangles drawn on the picture, saves and reads its file and finds it turned, without writing over the opened files. | implemented | done | simulator | `src/trainpanel::a_mark_drawn_on_a_simulated_picture_is_trained_and_found_again_turned` | The logic is tested without a screen; the dragging and the painting were not looked at. |
+| VSTD-064 | When asked, the alignment pairs the marks whatever the turn of the board, leaving a missing or extra mark out; off by default. | implemented | done | host-test | `newcli::align_takes_a_board_turned_far_only_when_asked_to` | A design that looks the same when turned needs a narrower turn. |
+| VSTD-065 | The loop of looking, moving and looking again aligns a board turned far when it pairs for any turn. | implemented | done | simulator | `src/boardaim::a_board_turned_far_is_aligned_only_when_the_marks_are_paired_for_any_turn` | A simulated camera and stage; the limits of a step must allow the turn. |
