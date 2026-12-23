@@ -276,8 +276,10 @@ mod tests {
     }
 
     fn window(turn: f64) -> Window {
-        let mut cfg = Config::default();
-        cfg.train_turn_max_deg = 60.0;
+        let cfg = Config {
+            train_turn_max_deg: 60.0,
+            ..Config::default()
+        };
         let mut w = Window::new(Lang::En, cfg, None);
         w.image = Some(Loaded {
             name: "a.pgm".into(),
