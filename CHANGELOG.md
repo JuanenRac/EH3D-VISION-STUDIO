@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.2.2] - Train a mark by dragging and align with any turn
+
 ### Fixed
 
 - **`charuco` with a part that does not exist ends with 2 (fix),** as an unknown command does; it ended with 1.
