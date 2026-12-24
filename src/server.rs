@@ -61,6 +61,12 @@ pub fn link_settings(c: &Config) -> Result<sc::Settings, String> {
         "server_mdns",
         if c.server_mdns { "on" } else { "off" },
     )?;
+    put(&mut s, "server_tls_pin", &c.server_tls_pin)?;
+    put(
+        &mut s,
+        "server_tls_pinning",
+        if c.server_tls_pinning { "on" } else { "off" },
+    )?;
     check_link(&s)?;
     Ok(s)
 }
@@ -69,16 +75,28 @@ pub fn link_settings(c: &Config) -> Result<sc::Settings, String> {
 pub fn check_link(s: &sc::Settings) -> Result<(), String> {
     let address = s.server_address.as_str();
     if !address.is_empty() {
+        // an https:// address is reached over TLS with the certificate pinned; its port is 443 when none is written
+        let (tls, rest) = match address.get(..8) {
+            Some(head) if head.eq_ignore_ascii_case("https://") => (true, &address[8..]),
+            _ => (false, address),
+        };
+        let has_port = if rest.starts_with('[') {
+            rest.contains("]:")
+        } else {
+            rest.contains(':')
+        };
+        let port_ok = rest.rsplit_once(':').is_some_and(|(host, port)| {
+            !host.is_empty() && port.parse::<u16>().is_ok_and(|p| p > 0)
+        });
         let ok = address.len() <= 255
-            && address
+            && !rest.is_empty()
+            && rest
                 .chars()
                 .all(|c| c.is_ascii_alphanumeric() || ".-_:[]".contains(c))
-            && address.rsplit_once(':').is_some_and(|(host, port)| {
-                !host.is_empty() && port.parse::<u16>().is_ok_and(|p| p > 0)
-            });
+            && (port_ok || (tls && !has_port));
         if !ok {
             return Err(
-                "server_address must be host:port (letters, digits and . - _ only, a port from 1 to 65535) or empty".into(),
+                "server_address must be host:port or https://host[:port] (letters, digits and . - _ only, a port from 1 to 65535) or empty".into(),
             );
         }
     }
@@ -160,16 +178,16 @@ impl Client {
     /// A client that is only used to look for servers on the local network (`discover`): it needs no address, since finding one is what it is for.
     pub fn finder(settings: sc::Settings) -> Result<Client, ClientError> {
         check_link(&settings).map_err(ClientError::Config)?;
-        let transport = sc::TcpTransport::new(settings.server_address.clone());
+        let transport = sc::transport_for(&settings);
         Ok(Client {
-            inner: sc::Client::new(settings, Box::new(transport)),
+            inner: sc::Client::new(settings, transport),
         })
     }
 
-    /// A client that talks plain HTTP over the network.
+    /// A client over the network: HTTPS with the certificate pinned for an `https://` address, else plain HTTP.
     pub fn tcp(settings: sc::Settings) -> Result<Client, ClientError> {
-        let transport = sc::TcpTransport::new(settings.server_address.clone());
-        Client::new(settings, Box::new(transport))
+        let transport = sc::transport_for(&settings);
+        Client::new(settings, transport)
     }
 
     /// Changes what is done to wait between two tries (the tests do not wait).
@@ -354,8 +372,8 @@ fn with_resolver(client: sc::Client) -> sc::Client {
 /// The client of the suite that the panel of the settings of the window works through (login, test of the connection, sessions). It needs no address to be made, since the panel is
 /// where the address is written, and it has the resolver of the local network when the program is built with the feature `mdns`.
 pub fn panel_client(settings: &sc::Settings) -> sc::Client {
-    let transport = sc::TcpTransport::new(settings.server_address.clone());
-    with_resolver(sc::Client::new(settings.clone(), Box::new(transport)))
+    let transport = sc::transport_for(settings);
+    with_resolver(sc::Client::new(settings.clone(), transport))
 }
 
 /// The `host:port` of the servers that answer on the local network, for a window to offer them as candidates; it waits up to `server_timeout_s` seconds (at most 10), so a window asks it in
@@ -1446,6 +1464,29 @@ mod tests {
         }
         c.server_address = "[::1]:80".into();
         assert!(ok(&c).is_ok());
+        for address in [
+            "https://cm5.local:443",
+            "HTTPS://192.0.2.10",
+            "https://[fd00::1]",
+        ] {
+            c.server_address = address.into();
+            assert!(ok(&c).is_ok(), "{address}");
+        }
+        for address in ["https://", "https://h:0", "https://a/b", "http://h:80"] {
+            c.server_address = address.into();
+            assert!(ok(&c).is_err(), "{address}");
+        }
+        // an https:// address goes over TLS: with no pin nothing is sent, and the key to write is named
+        c.server_address = "https://127.0.0.1:9".into();
+        c.server_token = String::new();
+        let mut settings = ok(&c).unwrap();
+        settings.server_retries = 0;
+        let e = Client::tcp(settings).unwrap().health().unwrap_err();
+        assert!(describe(&e).contains("server_tls_pin"), "{}", describe(&e));
+        let code = format!("eh3d-pin:{}=", "A".repeat(43));
+        c.set("server_tls_pin", &code).unwrap();
+        assert_eq!(ok(&c).unwrap().server_tls_pin, [code]);
+        assert!(c.set("server_tls_pin", "1234").is_err());
         c.server_token = "a b".into();
         assert!(ok(&c).is_err());
         c.server_token = "t".repeat(513);

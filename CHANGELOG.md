@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The server can be reached over HTTPS, and one found on the local network that announces it is listed with `https://` (tried against doubles only, not against a real server):** `server_address` takes `https://host[:port]`, with the certificate of the server pinned by the new keys `server_tls_pin` (fingerprint or pairing code `eh3d-pin:...`) and `server_tls_pinning` (on). The server now announces only its HTTPS port, which this program would have spoken to in plain HTTP. An older server and a `host:port` address work as before.
+
 ### Changed
 
 - **One word for one thing in the translations:** Spanish says "archivo" (it said "fichero" in places); Italian says "livello" for a layer of a Gerber or drawing file. The term the suite already used most was taken; no native speaker reviewed it.

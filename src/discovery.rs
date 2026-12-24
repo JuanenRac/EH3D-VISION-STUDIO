@@ -4,7 +4,7 @@
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
 //! What the program does with the answers of a search for the server on the local network. The resolver of the suite (`server_mdns`, the feature `mdns`) gives back whatever answered, and
-//! anything on the network may answer, so nothing it says is trusted: each answer is turned into a candidate only when it is a well formed `host:port`, a name or an address of the local
+//! anything on the network may answer, so nothing it says is trusted: each answer is turned into a candidate only when it is a well formed `host:port` or `https://host:port`, a name or an address of the local
 //! network (unless the settings allow more), written once, and the list is cut to a few. A candidate is only something for a person to choose: nothing here connects to it.
 //!
 //! The same module has the scripted resolver that the tests use in place of a network: it answers with silence, with a list, with a flood or with hostile text, one reply for each time it
@@ -71,7 +71,7 @@ pub fn check(s: &FindSettings) -> Result<(), String> {
 /// A server that answered and can be offered to a person.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Candidate {
-    /// `host:port`, with the host in lower case.
+    /// `host:port`, or `https://host:port` for a server reached over HTTPS, with the host in lower case.
     pub address: String,
     pub host: String,
     pub port: u16,
@@ -116,11 +116,19 @@ fn is_host_name(name: &str) -> bool {
         .is_some_and(|l| l.bytes().all(|b| b.is_ascii_digit()))
 }
 
-/// Reads an answer as `host:port`: the host in lower case and the port. `Err` carries the reason.
-fn parse(text: &str, s: &FindSettings) -> Result<(String, u16), &'static str> {
+/// The start of the address of a server reached over HTTPS.
+const HTTPS: &str = "https://";
+
+/// Reads an answer as `host:port`, with `https://` in front or not: that start (or nothing), the host in lower case and the port. `Err` carries the
+/// reason.
+fn parse(text: &str, s: &FindSettings) -> Result<(&'static str, String, u16), &'static str> {
     if text.is_empty() || text.len() > MAX_TEXT || !text.bytes().all(|b| b.is_ascii_graphic()) {
         return Err(NOT_ADDRESS);
     }
+    let (scheme, text) = match text.strip_prefix(HTTPS) {
+        Some(rest) => (HTTPS, rest),
+        None => ("", text),
+    };
     let (host, port) = text.rsplit_once(':').ok_or(NOT_ADDRESS)?;
     if port.is_empty() || port.len() > 5 || !port.bytes().all(|b| b.is_ascii_digit()) {
         return Err(NOT_ADDRESS);
@@ -137,7 +145,7 @@ fn parse(text: &str, s: &FindSettings) -> Result<(String, u16), &'static str> {
         if s.private_only && !(ip.is_private() || ip.is_loopback() || ip.is_link_local()) {
             return Err(NOT_LOCAL);
         }
-        return Ok((host, port));
+        return Ok((scheme, host, port));
     }
     if !is_host_name(&host) {
         return Err(NOT_ADDRESS);
@@ -145,7 +153,7 @@ fn parse(text: &str, s: &FindSettings) -> Result<(String, u16), &'static str> {
     if s.private_only && !(host.ends_with(".local") && host.len() > ".local".len()) {
         return Err(NOT_LOCAL);
     }
-    Ok((host, port))
+    Ok((scheme, host, port))
 }
 
 /// Turns what a resolver gave into candidates: each answer is read, the ones that cannot be used are listed with their reason, the same address is kept once, the one the person has
@@ -168,8 +176,8 @@ pub fn candidates(found: &[String], s: &FindSettings, preferred: &str) -> Candid
                 text: shown(text),
                 reason,
             }),
-            Ok((host, port)) => {
-                let address = format!("{host}:{port}");
+            Ok((scheme, host, port)) => {
+                let address = format!("{scheme}{host}:{port}");
                 if seen.contains(&address) {
                     out.refused.push(Refused {
                         text: shown(text),

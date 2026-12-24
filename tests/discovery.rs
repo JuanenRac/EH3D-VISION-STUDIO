@@ -230,6 +230,23 @@ fn packets_of_any_kind_make_no_panic_and_no_unsafe_candidate() {
         );
     }
     // the packet that is not touched gives the server that was put in it
+    // a server reached over HTTPS stays so, and is judged by the same rules of the local network
+    let secure: Vec<String> = [
+        "https://192.168.1.9:443",
+        "https://CM5.local:443",
+        "https://8.8.8.8:443",
+        "https://https://10.0.0.1:443",
+        "http://10.0.0.1:80",
+    ]
+    .map(String::from)
+    .to_vec();
+    let taken: Vec<String> = candidates(&secure, &s, "")
+        .list
+        .into_iter()
+        .map(|c| c.address)
+        .collect();
+    assert_eq!(taken, ["https://192.168.1.9:443", "https://cm5.local:443"]);
+
     let found: Vec<String> = sc::mdns::parse_response(&good, sc::mdns::SERVICE)
         .iter()
         .map(|f| f.address())
