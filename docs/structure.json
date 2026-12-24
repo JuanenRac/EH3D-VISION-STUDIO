@@ -82,6 +82,19 @@
           }
         },
         {
+          "name": "camcli.rs",
+          "desc": {
+            "en": "the commands of the camera of vision.cfg: list, take a picture and the guided calibration",
+            "es": "las órdenes de la cámara de vision.cfg: listar, tomar una imagen y la calibración guiada",
+            "de": "die Befehle der Kamera aus vision.cfg: auflisten, ein Bild aufnehmen und die geführte Kalibrierung",
+            "fr": "les commandes de la caméra de vision.cfg : lister, prendre une image et l'étalonnage guidé",
+            "it": "i comandi della telecamera di vision.cfg: elencare, prendere un'immagine e la calibrazione guidata",
+            "ja": "vision.cfg のカメラのコマンド：一覧、撮影、ガイド付き校正",
+            "zh": "vision.cfg 相机的命令：列出、拍摄画面和引导式标定",
+            "pt": "os comandos da câmara do vision.cfg: listar, captar uma imagem e a calibração guiada"
+          }
+        },
+        {
           "name": "align.rs",
           "desc": {
             "en": "the turn, shift and size of a board and its pairing with the design",
