@@ -785,7 +785,7 @@ messages! {
     ],
     AllFiles => [
         "All files",
-        "Todos los ficheros",
+        "Todos los archivos",
         "Alle Dateien",
         "Tous les fichiers",
         "Tutti i file",
@@ -815,7 +815,7 @@ messages! {
     ],
     FileName => [
         "File name",
-        "Nombre del fichero",
+        "Nombre del archivo",
         "Dateiname",
         "Nom du fichier",
         "Nome del file",
@@ -985,7 +985,7 @@ messages! {
     ],
     TooLarge => [
         "{0}: the file is larger than {1} MiB",
-        "{0}: el fichero supera {1} MiB",
+        "{0}: el archivo supera {1} MiB",
         "{0}: die Datei ist größer als {1} MiB",
         "{0} : le fichier dépasse {1} MiB",
         "{0}: il file supera {1} MiB",
@@ -995,7 +995,7 @@ messages! {
     ],
     SameFile => [
         "Choose another name: that file was opened by the program",
-        "Elija otro nombre: ese fichero lo abrió el programa",
+        "Elija otro nombre: ese archivo lo abrió el programa",
         "Anderen Namen wählen: diese Datei wurde vom Programm geöffnet",
         "Choisissez un autre nom : ce fichier a été ouvert par le programme",
         "Scegli un altro nome: quel file è stato aperto dal programma",
@@ -1005,7 +1005,7 @@ messages! {
     ],
     ConfigProblem => [
         "The configuration file was not used: {0}",
-        "No se usó el fichero de configuración: {0}",
+        "No se usó el archivo de configuración: {0}",
         "Die Konfigurationsdatei wurde nicht verwendet: {0}",
         "Le fichier de configuration n'a pas été utilisé : {0}",
         "Il file di configurazione non è stato usato: {0}",
@@ -1045,7 +1045,7 @@ messages! {
     ],
     ReportFile => [
         "File",
-        "Fichero",
+        "Archivo",
         "Datei",
         "Fichier",
         "File",
@@ -1445,7 +1445,7 @@ messages! {
     ],
     ReplaceOutput => [
         "Write over files that are there",
-        "Escribir sobre los ficheros que ya existen",
+        "Escribir sobre los archivos que ya existen",
         "Vorhandene Dateien überschreiben",
         "Écrire sur les fichiers existants",
         "Scrivi sopra i file esistenti",
@@ -1715,7 +1715,7 @@ messages! {
     ],
     NeedTable => [
         "Name the file of the table of packages first",
-        "Indique primero el fichero de la tabla de paquetes",
+        "Indique primero el archivo de la tabla de paquetes",
         "Zuerst die Datei der Gehäusetabelle angeben",
         "Indiquez d'abord le fichier de la table des boîtiers",
         "Indica prima il file della tabella dei package",
@@ -1775,7 +1775,7 @@ messages! {
     ],
     InspectTable => [
         "Table of packages (file)",
-        "Tabla de paquetes (fichero)",
+        "Tabla de paquetes (archivo)",
         "Gehäusetabelle (Datei)",
         "Table des boîtiers (fichier)",
         "Tabella dei package (file)",
@@ -3305,7 +3305,7 @@ messages! {
     ],
     CapCalibFileBad => [
         "The calibration file is damaged or says something that is not true",
-        "El fichero de calibración está dañado o dice algo que no es cierto",
+        "El archivo de calibración está dañado o dice algo que no es cierto",
         "Die Kalibrierdatei ist beschädigt oder sagt etwas Unwahres",
         "Le fichier d'étalonnage est abîmé ou dit quelque chose de faux",
         "Il file di calibrazione è danneggiato o dice qualcosa di falso",

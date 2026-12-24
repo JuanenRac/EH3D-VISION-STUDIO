@@ -15,7 +15,7 @@
   ],
   "tagline": {
     "en": "Two levels: the folders, and the files that carry the logic.",
-    "es": "Dos niveles: las carpetas y los ficheros que llevan la lógica.",
+    "es": "Dos niveles: las carpetas y los archivos que llevan la lógica.",
     "de": "Zwei Ebenen: die Ordner und die Dateien, die die Logik tragen.",
     "fr": "Deux niveaux : les dossiers et les fichiers qui portent la logique.",
     "it": "Due livelli: le cartelle e i file che portano la logica.",
@@ -72,7 +72,7 @@
           "name": "cli_args.rs",
           "desc": {
             "en": "the arguments of the command line, the same file in every small utility",
-            "es": "los argumentos de la línea de comandos, el mismo fichero en cada utilidad pequeña",
+            "es": "los argumentos de la línea de comandos, el mismo archivo en cada utilidad pequeña",
             "de": "die Argumente der Kommandozeile, dieselbe Datei in jedem kleinen Werkzeug",
             "fr": "les arguments de la ligne de commande, le même fichier dans chaque petit utilitaire",
             "it": "gli argomenti della riga di comando, lo stesso file in ogni piccola utilità",
@@ -150,7 +150,7 @@
           "name": "charuco/",
           "desc": {
             "en": "the calibration board with numbered markers: its corners, the calibration, its file, the card",
-            "es": "el tablero de calibración con marcadores numerados: esquinas, calibración, fichero y tarjeta",
+            "es": "el tablero de calibración con marcadores numerados: esquinas, calibración, archivo y tarjeta",
             "de": "das Kalibriermuster mit nummerierten Markern: Ecken, Kalibrierung, Datei und Karte",
             "fr": "la mire d'étalonnage à marqueurs numérotés : coins, étalonnage, fichier et carte",
             "it": "la scacchiera di calibrazione con marcatori numerati: angoli, calibrazione, file e scheda",
@@ -163,7 +163,7 @@
           "name": "config.rs",
           "desc": {
             "en": "the configuration file: every tuned value",
-            "es": "el fichero de configuración: cada valor afinado",
+            "es": "el archivo de configuración: cada valor afinado",
             "de": "die Konfigurationsdatei: jeder abgestimmte Wert",
             "fr": "le fichier de configuration : chaque valeur réglée",
             "it": "il file di configurazione: ogni valore regolato",
@@ -332,7 +332,7 @@
           "name": "points.rs",
           "desc": {
             "en": "the files of points of a design",
-            "es": "los ficheros de puntos de un diseño",
+            "es": "los archivos de puntos de un diseño",
             "de": "die Punktdateien eines Entwurfs",
             "fr": "les fichiers de points d'un dessin",
             "it": "i file di punti di un disegno",
@@ -410,7 +410,7 @@
           "name": "limit.rs",
           "desc": {
             "en": "reading a file with a size limit and a code for each refusal",
-            "es": "lectura de un fichero con límite de tamaño y un código para cada rechazo",
+            "es": "lectura de un archivo con límite de tamaño y un código para cada rechazo",
             "de": "Lesen einer Datei mit Größenlimit und einem Code für jede Ablehnung",
             "fr": "lecture d'un fichier avec limite de taille et un code pour chaque refus",
             "it": "lettura di un file con limite di dimensione e un codice per ogni rifiuto",
@@ -423,7 +423,7 @@
           "name": "measure.rs",
           "desc": {
             "en": "parts measured in millimetres, CSV and JSON files",
-            "es": "piezas medidas en milímetros, ficheros CSV y JSON",
+            "es": "piezas medidas en milímetros, archivos CSV y JSON",
             "de": "Teile in Millimetern vermessen, CSV- und JSON-Dateien",
             "fr": "pièces mesurées en millimètres, fichiers CSV et JSON",
             "it": "pezzi misurati in millimetri, file CSV e JSON",
@@ -709,7 +709,7 @@
           "name": "browse.rs",
           "desc": {
             "en": "the list of files of the window that opens a file",
-            "es": "la lista de ficheros de la ventana que abre un fichero",
+            "es": "la lista de archivos de la ventana que abre un archivo",
             "de": "die Dateiliste des Fensters zum Öffnen einer Datei",
             "fr": "la liste des fichiers de la fenêtre d'ouverture d'un fichier",
             "it": "l'elenco dei file della finestra che apre un file",
@@ -833,7 +833,7 @@
           "name": "read_limit.rs",
           "desc": {
             "en": "tests of the size limit of the files the command line reads",
-            "es": "pruebas del límite de tamaño de los ficheros que lee la línea de comandos",
+            "es": "pruebas del límite de tamaño de los archivos que lee la línea de comandos",
             "de": "Tests des Größenlimits der Dateien, die die Kommandozeile liest",
             "fr": "tests de la limite de taille des fichiers lus par la ligne de commande",
             "it": "test del limite di dimensione dei file letti dalla riga di comando",
@@ -846,7 +846,7 @@
           "name": "exchange.rs",
           "desc": {
             "en": "tests of the commands that read a picture and write a file",
-            "es": "pruebas de las órdenes que leen una imagen y escriben un fichero",
+            "es": "pruebas de las órdenes que leen una imagen y escriben un archivo",
             "de": "Tests der Befehle, die ein Bild lesen und eine Datei schreiben",
             "fr": "tests des commandes qui lisent une image et écrivent un fichier",
             "it": "test dei comandi che leggono un'immagine e scrivono un file",
@@ -950,7 +950,7 @@
           "name": "training.rs",
           "desc": {
             "en": "a trained mark found at the place and angle that drew it, and its files and rectangles",
-            "es": "una marca entrenada hallada donde y como se dibujó, y sus ficheros",
+            "es": "una marca entrenada hallada donde y como se dibujó, y sus archivos",
             "de": "eine trainierte Marke an Ort und Winkel ihrer Zeichnung gefunden, samt Dateien",
             "fr": "une marque entraînée retrouvée au lieu et à l'angle qui l'ont dessinée, avec ses fichiers",
             "it": "un segno addestrato ritrovato dove e come è stato disegnato, con i file",
@@ -989,7 +989,7 @@
           "name": "newcli.rs",
           "desc": {
             "en": "the new commands run: text, JSON, files kept, exit codes, the help examples",
-            "es": "las órdenes nuevas: texto, JSON, ficheros respetados, códigos de salida, ejemplos",
+            "es": "las órdenes nuevas: texto, JSON, archivos respetados, códigos de salida, ejemplos",
             "de": "die neuen Befehle: Text, JSON, Dateien bleiben, Exit-Codes, Beispiele der Hilfe",
             "fr": "les nouvelles commandes : texte, JSON, fichiers respectés, codes de sortie, exemples",
             "it": "i nuovi comandi: testo, JSON, file rispettati, codici di uscita, esempi della guida",
@@ -1139,7 +1139,7 @@
           "name": "vision.cfg",
           "desc": {
             "en": "the configuration file with every value and its meaning",
-            "es": "el fichero de configuración con cada valor y su significado",
+            "es": "el archivo de configuración con cada valor y su significado",
             "de": "die Konfigurationsdatei mit jedem Wert und seiner Bedeutung",
             "fr": "le fichier de configuration avec chaque valeur et sa signification",
             "it": "il file di configurazione con ogni valore e il suo significato",

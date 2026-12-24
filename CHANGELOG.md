@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **One word for one thing in the translations:** Spanish says "archivo" (it said "fichero" in places); Italian says "livello" for a layer of a Gerber or drawing file. The term the suite already used most was taken; no native speaker reviewed it.
+
 ## [0.2.2] - Train a mark by dragging and align with any turn
 
 ### Fixed
