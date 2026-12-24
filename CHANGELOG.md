@@ -4,7 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- The workflows build against the newest released versions of the sibling libraries of the suite.
+
 ## [0.2.3] - Talks to the server over HTTPS (not tried against a real server)
+
+**No macOS binaries in this release:** GitHub does not assign macOS machines at present. They come back when it does.
 
 ### Fixed
 
