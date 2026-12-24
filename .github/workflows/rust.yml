@@ -137,6 +137,68 @@ jobs:
             echo "::warning title=Temporary folders left by the tests::${left} folders named eh3d* or p3dp_cli_* are still in the temporary folder"
           fi
 
+  release-32bit:
+    name: Release profile, overflow checks, Windows 32 bits
+    # what the 32-bit package is built with, tested: `usize` is 32 bits here and an integer that overflows is a panic
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      # the tests need neither the link-time optimisation nor one code unit: without them the job is much shorter
+      CARGO_PROFILE_RELEASE_CHECKED_LTO: "false"
+      CARGO_PROFILE_RELEASE_CHECKED_CODEGEN_UNITS: "16"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: EH3D-VISION-STUDIO
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Check out the sibling repositories named in depends_on of the manifest
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import subprocess
+          import time
+          from pathlib import Path
+
+          def run_git(command):
+              # a command that fails on the network is tried again, three times
+              for attempt in (1, 2, 3):
+                  if subprocess.run(command).returncode == 0:
+                      return
+                  time.sleep(5 * attempt)
+              raise SystemExit("failed three times: " + " ".join(command))
+
+
+          owner, name = os.environ["GITHUB_REPOSITORY"].split("/")
+          refs = dict(item.split("=", 1) for item in os.environ.get("SIBLING_REFS", "").split())
+          pending, seen = [name], {name}
+          while pending:
+              manifest = json.loads(Path(pending.pop(), "eh3d.project.json").read_text(encoding="utf-8"))
+              for dep in manifest.get("depends_on") or []:
+                  if dep in seen:
+                      continue
+                  seen.add(dep)
+                  ref = refs.get(dep)
+                  command = ["git", "-c", "advice.detachedHead=false", "clone", "--quiet", "--depth", "1"] + (["--branch", ref] if ref else [])
+                  run_git(command + [f"https://github.com/{owner}/{dep}.git", dep])
+                  print(f"{dep} at {ref or 'main'}")
+                  pending.append(dep)
+          PY
+      - name: Rust toolchain
+        shell: bash
+        working-directory: EH3D-VISION-STUDIO
+        run: rustup toolchain install "$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)" --profile minimal --target i686-pc-windows-msvc
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: EH3D-VISION-STUDIO
+      - name: Tests of the 32-bit release profile
+        run: cargo test --no-fail-fast --profile release-checked --target i686-pc-windows-msvc --all-targets --features gui,mdns
+        working-directory: EH3D-VISION-STUDIO
+
   main-against-main:
     name: Siblings at main
     # Builds this repository against the main branch of every sibling to see a break coming before the siblings are tagged; it does not hold a merge back.

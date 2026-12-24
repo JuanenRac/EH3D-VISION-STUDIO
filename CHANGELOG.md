@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **The tests also run as the 32-bit Windows release is built** (CI job `release-32bit`): the release profile with the overflow checks on, for `i686-pc-windows-msvc`, so that an integer that overflows or a size that does not fit in 32 bits fails the build.
+
 ### Added
 
 - **A mark can be trained in the window:** with "Draw examples by dragging" a drag draws a rectangle around a mark (the ones after the first keep its size), and the panel trains the mark, saves and opens its file and finds it in the picture, turned as far as `train_turn_max_deg` says, with the same settings and refusals as the commands `train` and `locate`. The logic is tested without a screen; the drawing of the panel has not been looked at.
