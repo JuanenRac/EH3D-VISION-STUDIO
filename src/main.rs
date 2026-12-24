@@ -874,7 +874,7 @@ fn charuco_run(args: &mut Vec<String>, cfg: &Config, replace: bool) -> Result<()
 }
 
 fn run(mut args: Vec<String>) -> Result<(), String> {
-    if args.is_empty() || matches!(args[0].as_str(), "help" | "--help" | "-h") {
+    if args.is_empty() || args[0] == "help" || args.iter().any(|a| a == "--help" || a == "-h") {
         println!("{HELP}");
         return Ok(());
     }
@@ -2106,10 +2106,8 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     // the default values are not the ones of the person: an offset worked out without the axis of the nozzle or the mirror of the camera would move a machine the wrong way
-    let wants_help = matches!(
-        args.first().map(String::as_str),
-        None | Some("help" | "--help" | "-h")
-    );
+    let wants_help = matches!(args.first().map(String::as_str), None | Some("help"))
+        || args.iter().any(|a| a == "--help" || a == "-h");
     if !wants_help {
         if let (_, Some(problem)) = Config::load() {
             eprintln!("error: {problem}; nothing was done: correct the configuration file or take it away");
@@ -2118,7 +2116,7 @@ fn main() -> ExitCode {
     }
     if let Some(cmd) = args
         .first()
-        .filter(|c| verbs::COMMANDS.contains(&c.as_str()))
+        .filter(|c| !wants_help && verbs::COMMANDS.contains(&c.as_str()))
     {
         // a check that was not passed and a command that could not be carried out end with 1, a wrong use with 2
         return match verbs::run(cmd, args[1..].to_vec()) {
@@ -2142,7 +2140,7 @@ fn main() -> ExitCode {
 /// The exit code of the convention of the suite for an error: 2 when the command line was used wrongly (an unknown command or option, a value that does not make
 /// sense or one that is missing; told by the words of the message, so the English ones) and 1 for a failure of the work (a file that cannot be read or written).
 fn exit_code(message: &str) -> u8 {
-    const USAGE: [&str; 8] = [
+    const USAGE: [&str; 9] = [
         "unknown ",
         "(see help)",
         "unexpected argument",
@@ -2151,6 +2149,7 @@ fn exit_code(message: &str) -> u8 {
         " must be ",
         "has no value",
         "is given twice",
+        ": it is card or calibrate",
     ];
     if USAGE.iter().any(|m| message.contains(m)) {
         2
