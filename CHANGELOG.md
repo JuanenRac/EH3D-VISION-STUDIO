@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.2.3] - Talks to the server over HTTPS (not tried against a real server)
+
 ### Fixed
 
 - **The server can be reached over HTTPS, and one found on the local network that announces it is listed with `https://` (tried against doubles only, not against a real server):** `server_address` takes `https://host[:port]`, with the certificate of the server pinned by the new keys `server_tls_pin` (fingerprint or pairing code `eh3d-pin:...`) and `server_tls_pinning` (on). The server now announces only its HTTPS port, which this program would have spoken to in plain HTTP. An older server and a `host:port` address work as before.
