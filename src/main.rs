@@ -2158,7 +2158,8 @@ fn main() -> ExitCode {
 /// The exit code of the convention of the suite for an error: 2 when the command line was used wrongly (an unknown command or option, a value that does not make
 /// sense or one that is missing; told by the words of the message, so the English ones) and 1 for a failure of the work (a file that cannot be read or written).
 fn exit_code(message: &str) -> u8 {
-    const USAGE: [&str; 9] = [
+    const USAGE: [&str; 10] = [
+        "--lang '",
         "unknown ",
         "(see help)",
         "unexpected argument",

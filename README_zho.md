@@ -55,7 +55,7 @@ GPL-3.0-or-later - see LICENSE
 | 测试 | 🟡 | 987 个测试通过（`cargo test`），包含正常情况、边界情况和损坏的输入，以及位于电路板上方的模拟相机：它会加入噪声、曝光错误、失效或缺失的画面、看起来像标记的灰尘或被截断的图像文件，并会被再次请求。 |
 | 安全 | 🟡 | 纯安全 Rust（`forbid(unsafe_code)`；只有用各自特性构建的相机后端有一小段 unsafe）：处理收到的文件时不会 panic，错误的值会返回带原因的错误；没有独立审查。 |
 | 窗口 | 🟠 | 已编写（egui，`--features gui`，程序 `eh3d-vision-gui`）：打开或拖入图像，查看带坐标的标记，用已知大小的标记设定比例，用网格拟合镜头畸变，与 CSV 设计对齐并导出 ISOCAM 选项；其逻辑已测试，但尚未在屏幕上看过。 |
-| 实时相机 | 🟠 | 相机层、标定板和电路板对位已编写，并在模拟相机和模拟工作台上测试；Windows、V4L2 和 libcamera 的后端只是骨架，没有在真实的相机、镜头或电路板上运行过。 |
+| 实时相机 | 🟠 | 相机层、标定板和电路板对位已编写，并在模拟相机和模拟工作台上测试；Windows、V4L2 和 libcamera 的后端只是骨架，没有在真实的相机、镜头或电路板上运行过。 `find --camera` 和 `charuco guide` 使用 `vision.cfg` 中的相机；`nokhwa` 特性（默认关闭）的后端能够编译，但从未打开过任何相机。 |
 | 真实硬件 | 🔴 | 未试过：这里的任何内容都没有在机器上运行过。 |
 | 文档 | 🟡 | 八种语言的 README、更新日志，以及由 `docs/` 绘制的两张图。 |
 
@@ -136,6 +136,7 @@ EH3D-VISION-STUDIO 是 EH3D Fabrication Suite 的一个程序。它以库和命�
 * **通过容差掩码与参考图像比较：** `eh3d-vision refcheck 参考 图像 --tolerance 掩码.pgm` 比较两张同样大小的图像，允许的差异可以因位置而异：掩码像素为 0 时沿用通用的 `diff_threshold`，1 到 254 表示多允许那么多灰度级，255 表示不检查。它给出超出容差的像素、超出多少、分成多少个区域（`diff_min_area`）以及位置；`--map 文件.pgm` 把它们写成图像，超过 `diff_max_changed` 时退出码为 1。
 * **镜头残差，逐个标记：** `eh3d-vision lens 图像 --residuals` 为网格的每个标记写出校正前后它偏离应有位置的距离、偏离最远的标记、离中心距离的三个区带，以及外带与内带之比：比值远大于 1 说明两个径向项不足以描述该镜头（或靶标不平）。
 * **窗口中的更多功能：** 侧面板有服务器设置（来自 `eh3d-view` 的套件通用面板：地址、令牌、机器、重试、网络搜索开关、登录与会话）、角落里的连接状态、服务器搜索（仅在开关打开时，在线程中进行，给出可选候选项）、带三个分割点的直方图、由四个数字确定的线上的边缘、带容差掩码的参考比较，以及面板标题下折叠的帮助行（八种语言）。窗口尚未在屏幕上看过。
+* **`vision.cfg` 中的相机与引导式标定：** `find --camera` 在由 `capture_backend` 的相机拍摄的画面中查找，`camera list` 和 `camera grab --output FILE.pgm` 列出相机并保存一张画面，`charuco guide` 用八种语言分五步引导标定。使用 `capture_backend = sim` 时，标定板放在模拟相机前，文件记录 `evidence = simulator`，不能用于真实相机。真实相机需要启用 `nokhwa` 特性构建的程序（默认关闭，发布的软件包中不含）；`auto` 绝不会改用虚构的画面。仅用模拟相机和图片文件夹试验过。
 * **固定种子的测试：** `tests/fuzz.rs` 用一个不读取时钟的生成器输入任意大小的图像、任意位置的角点、任意大小的焊盘、任意位置的方块，以及损坏的配置文件、JSON、Base64 和 HTTP 应答；任何情况下都不能崩溃，输出必须合理，窗口的面板同样会处理随机图像。 `tests/fuzz_camera.rs` 对任意图像任意直线上的边缘、直方图、通过任意掩码与参考图像的比较、任意标记的残差，以及被截断、被改动或塞满乱码的约定文档做同样的事。
 * **trait 之后的实时相机，仅在模拟相机上试过（`src/capture/`）：** 相机按名称和不变的键（`vendor:product:serial@port`）列出，以某种格式（YUYV、运动 JPEG、RGB、灰度）打开，给出带计数器和原始字节的画面；13 个属性各有范围，没有的属性相机会明说。程序会发现 USB 总线的负载（`capture_usb_mbps`）、黑色、重复、丢失和被截断的画面以及灯光闪烁，按张数而不是按秒等待新画面，日志交给一个函数。模拟相机会故意出故障；Windows、V4L2 和 libcamera 的后端只是骨架，放在特性 `mfoundation`、`v4l2` 和 `libcamera` 之后（默认关闭），没有在真实相机上运行过；基线类型的运动 JPEG 画面会被读取为亮度。特性 `nokhwa`（默认关闭）通过 `nokhwa` 库列出并打开系统的相机；它只被编译过，从未在相机上运行过，也还不提供任何相机属性。后端 `files` 把文件夹中的 `.pgm` 和 `.png` 图片当作相机来回放，并声明为 `simulator`（`capture_backend = files`，文件夹写在 `capture_folder` 中）。
 * **带编号标记的标定板（`src/charuco/`）：** `eh3d-vision charuco card` 画出白格里带标记的棋盘，以毫米为单位，按 100 % 打印；`eh3d-vision charuco calibrate IMAGE` 读取标记，在任意旋转下把角点找到亚像素精度，并用三种方式（单应、仿射、相似）拟合像素到毫米的映射。角点残差过大（`calib_max_residual_px`）、各方法给出的角点位置相差过大（`calib_max_method_gap`）或与用尺量出的一行两端外侧角点间距离不符（`calib_check_mm`）时会被拒绝；没有量过距离时，除非 `calib_allow_unchecked` 允许，否则不使用。唯一的偏移是 `camera_offset_x_mm`、`camera_offset_y_mm` 和 `camera_offset_deg`，用模拟画面做的标定不能用于真实相机。
@@ -158,7 +159,8 @@ EH3D-VISION-STUDIO 是 EH3D Fabrication Suite 的一个程序。它以库和命�
 库为 `eh3d_vision_studio`（`use eh3d_vision_studio::...`），命令行为 `eh3d-vision`。命令如下；每个命令把结果打印到标准输出，把错误以非零退出码报告到标准错误。只有 `server` 命令使用网络（通过 HTTP 或 HTTPS 连接 `vision.cfg` 中指定的机器的服务器）；其他命令都只处理本地文件。
 
 ```text
-eh3d-vision find IMAGE [--light] [--min-diam PX] [--max-diam PX] [--known-mm D] [--refine] [--undistort] [--flatten PX]   the round marks found (--known-mm gives millimetres, --refine the centre to a fraction of a pixel with a confidence, --undistort straightens the places with lens_k1 and lens_k2 of vision.cfg, --flatten takes uneven light out first)
+eh3d-vision find (IMAGE | --camera) [--light] [--min-diam PX] [--max-diam PX] [--known-mm D] [--refine] [--undistort] [--flatten PX]   the round marks found (--known-mm gives millimetres, --refine the centre to a fraction of a pixel with a confidence, --undistort straightens the places with lens_k1 and lens_k2 of vision.cfg, --flatten takes uneven light out first; --camera takes the picture from the camera of capture_backend of vision.cfg instead of a file, and without --known-mm the millimetres come from mm_per_px)
+eh3d-vision camera (list | grab --output FILE.pgm) [--lang CODE] [--replace]   the cameras of capture_backend of vision.cfg, or one picture of the camera of capture_camera written to a file (auto is the camera of the system and needs a program built with the feature nokhwa; sim is the simulated camera and files a folder of pictures; no real camera has been tried)
 eh3d-vision align DESIGN.csv MEASURED.csv [--scale] [--pair-nearest] [--any-turn] [--isocam-args] [--max-rms 0.1] [--max-stretch 0.01]
 eh3d-vision crosses IMAGE [--turned] [--light] [--min-size PX] [--max-size PX] [--flatten PX]   the cross-shaped marks found (plus signs; with --turned the arms may have any angle and the angle is printed)
 eh3d-vision inspect IMAGE --package NAME [--table FILE] [--mm-per-px V] [--tolerance MM] [--max-angle DEG] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   each part of a picture compared with the body of its package from a table (CSV with package, body_long_mm, body_short_mm), one verdict per part; exit 1 when a part fails
@@ -185,6 +187,7 @@ eh3d-vision histogram IMAGE [--bins N] [--flatten PX] [--format csv|json] [--out
 eh3d-vision refcheck REFERENCE PICTURE [--tolerance MASK.pgm] [--threshold V] [--min-area PX] [--max-changed F] [--map FILE.pgm] [--format csv|json] [--output FILE] [--replace]   a picture compared with a reference of the same size through a mask of tolerance (a mask pixel at 0 keeps the general threshold, 1 to 254 allows that many levels more, 255 is not looked at): the pixels outside the tolerance, how much they pass it, in how many regions and where; --map writes them as a picture; exit 1 when the share is above the limit
 eh3d-vision charuco card [--lang CODE] [--output FILE.svg] [--replace]   the board of calibration (squares and markers, calib_squares_x, calib_squares_y, calib_square_mm and calib_marker_seed of vision.cfg) as a drawing in millimetres to print at 100 %, with the guide in the language
 eh3d-vision charuco calibrate IMAGE [--check-mm D] [--allow-unchecked] [--output FILE.cal] [--replace]   the calibration of the camera from a picture of that board: the markers are read, the corners found, the map from pixels to millimetres fitted three ways and refused when the residual, the gap between the methods or the distance D measured with a ruler between the two outer corners of a row (calib_check_mm) do not hold; without D the calibration is refused unless --allow-unchecked or calib_allow_unchecked
+eh3d-vision charuco guide [--check-mm D] [--allow-unchecked] [--output FILE.cal] [--lang CODE] [--replace]   the same calibration step by step with the camera of vision.cfg (with capture_backend = sim the board is put in front of the simulated camera, and the result is not valid for a real one)
 eh3d-vision train IMAGE --rect X,Y,W,H [--rect X,Y,W,H ...] --output FILE [--replace|--overwrite|--create] [--flatten PX] [--json]   a mark that is none of the known shapes, trained from one or more rectangles cut around it (all of the same size, from train_min_side to train_max_side): their average is kept in a file of a mark (the first line is EH3DMARK 1); a file that exists is never written over unless --replace (--overwrite says the same, --create asks for a new file, the default); exit 1 when the examples do not look like each other, have no contrast, or the mark looks like itself a few pixels away (it could not be told from its neighbours)
 eh3d-vision locate --mark FILE IMAGE [--turn DEG] [--min-score S] [--flatten PX] [--json]   the places of the picture that look like a trained mark, with the angle and the score of each (--turn lets the search turn the mark up to DEG each way, 180 is every angle; train_turn_max_deg of vision.cfg when it is not given); exit 1 when the mark is not found, is ambiguous or is found more times than max_parts
 eh3d-vision pair DESIGN.csv MEASURED.csv [--any-turn] [--max-turn DEG] [--tolerance MM] [--min-marks N] [--json]   which mark found goes with which mark of the design: by place by default (the same number of marks, the board nearly where it should be), or with --any-turn whatever the turn of the board, up to --max-turn (pair_max_turn_deg of vision.cfg), with a mark missing or an extra one told apart, and the turn, the shift and what is left over; exit 1 when the pairing is ambiguous (a design that looks the same when turned: narrow --max-turn), none is found or fewer marks than --min-marks are paired
@@ -244,6 +247,7 @@ EH3D-VISION-STUDIO/
 │   ├── main.rs                                  命令行
 │   ├── gui_main.rs                              作为独立程序的窗口（gui 特性）
 │   ├── cli_args.rs                              命令行参数：每个小工具中的同一个文件
+│   ├── camcli.rs                                vision.cfg 相机的命令：列出、拍摄画面和引导式标定
 │   ├── align.rs                                 电路板的旋转、平移和尺寸及其与设计的配对
 │   ├── batch.rs                                 一次处理整个文件夹的图片，并生成 CSV 报告
 │   ├── board.rs                                 由方块棋盘得到比例：沿 x、沿 y 和由边长，附报告
@@ -355,7 +359,7 @@ EH3D-VISION-STUDIO/
 
 * 窗口尚未在屏幕上看过，因此绘制标记示例的操作也未经查看；除非设置 `pair_any_turn`（或使用 `align --any-turn`），`align` 和“看、移动、再看”的循环按位置把标记与设计配对，旋转很大的电路板或缺失的标记在那里会被拒绝。
 * 没有在机器上试过，也没有用大量真实文件验证过，也没有独立审查。
-* 它读取图像文件，实时相机只在模拟中工作（Windows、V4L2 和 libcamera 的后端只是骨架，没有在真实相机上运行过），只能找圆形、方形和十字形标记，只在测试绘制的图像上试过，没有用真实电路板的照片试过。零件的角度按矩形由其像素测得，因此不是矩形的零件得到的是其长轴的角度。
+* 它读取图像文件，实时相机只在模拟中工作（Windows、V4L2 和 libcamera 的后端只是骨架，没有在真实相机上运行过），只能找圆形、方形和十字形标记，只在测试绘制的图像上试过，没有用真实电路板的照片试过。零件的角度按矩形由其像素测得，因此不是矩形的零件得到的是其长轴的角度。 `find --camera` 和 `charuco guide` 在真实相机上要用的 `nokhwa` 特性后端能够编译，但从未打开过任何相机。
 * 服务器有一个 `vision` 插件，`server send fiducials|focus|blobs` 和 `server detect` 遵循它的约定；其他结果和机器的配置则保存为存储中的制品（结果用 `POST /api/v1/artifacts`，机器的配置用 `GET /api/v1/artifacts` 和 `GET /api/v1/artifacts/{id}`），名称和格式是自己的（`vision-<kind>.json`、`vision-<machine>.cfg`）；目前所有内容都只针对内存中的服务器和回环地址上的套接字进行测试，从未对真实服务器测试过，通过 mDNS 查找服务器（`server_mdns`）需要用 `--features mdns` 构建的程序，并且只用脚本化的解析器试过。
 
 **下一步**

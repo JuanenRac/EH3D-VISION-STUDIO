@@ -13,6 +13,11 @@ All notable changes to this project are documented here.
 - **`find` gives millimetres when `mm_per_px` of `vision.cfg` is known** and `--known-mm` is not given, as `measure` already does.
 - The workflows build against the newest released versions of the sibling libraries of the suite.
 
+### Fixed
+
+- **A `--lang` that is not one of the eight languages ends with exit code 2**, as any wrong use of the command line, instead of 1.
+- **The eight README files list `find --camera`, `camera list`, `camera grab` and `charuco guide`,** which were only in the help of the program, and say that the camera backend of the feature `nokhwa` has never opened a camera.
+
 ## [0.2.3] - Talks to the server over HTTPS (not tried against a real server)
 
 **No macOS binaries in this release:** GitHub does not assign macOS machines at present. They come back when it does.

@@ -98,6 +98,11 @@ fn find_uses_the_polarity_the_range_and_the_threshold_of_the_file() {
         (&["camera"][..], 2),
         (&["camera", "grab"][..], 2),
         (&["camera", "film"][..], 2),
+        // a language that is not one of the eight is a wrong use, in every command that takes one
+        (&["camera", "list", "--lang", "xx"][..], 2),
+        (&["charuco", "guide", "--lang", "xx"][..], 2),
+        (&["charuco", "card", "--lang", "xx"][..], 2),
+        (&["calib-card", "--lang", "xx"][..], 2),
     ] {
         let o = Command::new(env!("CARGO_BIN_EXE_eh3d-vision"))
             .args(args)
