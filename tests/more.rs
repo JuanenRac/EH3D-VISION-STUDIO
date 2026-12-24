@@ -44,6 +44,21 @@ fn tf(theta_deg: f64, scale: f64, dx: f64, dy: f64) -> Transform {
 
 #[test]
 fn what_a_transform_does_its_inverse_undoes_for_any_turn() {
+    // a part of a command that does not exist is a wrong use, like a command that does not exist
+    let unknown = std::process::Command::new(env!("CARGO_BIN_EXE_eh3d-vision"))
+        .args(["charuco", "bogus"])
+        .output()
+        .expect("the program runs");
+    assert_eq!(unknown.status.code(), Some(2));
+    // the help of a command is asked for with --help or -h after it, and that is not a wrong use
+    for flag in ["--help", "-h"] {
+        let help = std::process::Command::new(env!("CARGO_BIN_EXE_eh3d-vision"))
+            .args(["find", flag])
+            .output()
+            .expect("the program runs");
+        assert_eq!(help.status.code(), Some(0), "find {flag}");
+        assert!(!help.stdout.is_empty(), "find {flag}");
+    }
     let mut r = Lcg(5);
     for k in 0..200 {
         let t = tf(
