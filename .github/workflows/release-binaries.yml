@@ -104,7 +104,7 @@ jobs:
       - name: Check out the sibling repositories named in depends_on of the manifest
         shell: bash
         env:
-          SIBLING_REFS: "EH3D-COMMON=v0.5.0"
+          SIBLING_REFS: "EH3D-COMMON=8a50a461b270835ed493304d1309f5cabd4a953e"
         run: |
           python3 - <<'PY'
           import json
@@ -132,8 +132,14 @@ jobs:
                       continue
                   seen.add(dep)
                   ref = refs.get(dep)
-                  command = ["git", "-c", "advice.detachedHead=false", "clone", "--quiet", "--depth", "1"] + (["--branch", ref] if ref else [])
-                  run_git(command + [f"https://github.com/{owner}/{dep}.git", dep])
+                  url = f"https://github.com/{owner}/{dep}.git"
+                  if ref:
+                      # a tag or a full commit; a commit cannot be named to clone, so it is fetched
+                      run_git(["git", "init", "--quiet", dep])
+                      run_git(["git", "-C", dep, "fetch", "--quiet", "--depth", "1", url, ref])
+                      run_git(["git", "-C", dep, "-c", "advice.detachedHead=false", "checkout", "--quiet", "FETCH_HEAD"])
+                  else:
+                      run_git(["git", "clone", "--quiet", "--depth", "1", url, dep])
                   print(f"{dep} at {ref or 'main'}")
                   pending.append(dep)
           PY

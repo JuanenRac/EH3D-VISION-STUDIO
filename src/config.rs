@@ -19,7 +19,7 @@ pub const FILE_NAME: &str = "vision.cfg";
 pub const FILE_VARIABLE: &str = "EH3D_VISION_CONFIG";
 
 /// Every key of the file, in the order the file lists them.
-pub const KEYS: [&str; 173] = [
+pub const KEYS: [&str; 175] = [
     "language",
     "polarity",
     "threshold",
@@ -95,6 +95,8 @@ pub const KEYS: [&str; 173] = [
     "server_timeout_s",
     "server_retries",
     "server_mdns",
+    "server_tls_pin",
+    "server_tls_pinning",
     "correlate_diameter",
     "correlate_min_score",
     "train_min_side",
@@ -318,6 +320,10 @@ pub struct Config {
     pub server_retries: u32,
     /// Whether the server is looked for on the local network (off by default; the program asks nothing of the network unless this is on and a resolver is linked in).
     pub server_mdns: bool,
+    /// With an `https://` address: the SHA-256 fingerprints or pairing codes (`eh3d-pin:...`) of the certificate of the server, comma-separated, and
+    /// whether only a certificate that answers to one of them is taken (on).
+    pub server_tls_pin: String,
+    pub server_tls_pinning: bool,
     /// `correlate`: the diameter in pixels of the disc that is looked for (the search by correlation needs it) and the least correlation that counts as a mark.
     pub correlate_diameter: f64,
     pub correlate_min_score: f64,
@@ -524,6 +530,8 @@ impl Default for Config {
             server_timeout_s: 15,
             server_retries: 2,
             server_mdns: false,
+            server_tls_pin: String::new(),
+            server_tls_pinning: true,
             correlate_diameter: 20.0,
             correlate_min_score: 0.8,
             train_min_side: 8,
@@ -1073,6 +1081,13 @@ impl Config {
                     .map_err(|_| format!("{key} '{value}' is too large"))?
             }
             "server_mdns" => self.server_mdns = yes_no(value, key)?,
+            "server_tls_pin" => {
+                // the shared client reads the pins, so that they are written the same way in every program
+                let mut link = eh3d_serverclient::Settings::default();
+                link.set(key, value).map_err(|e| e.to_string())?;
+                self.server_tls_pin = link.server_tls_pin.join(",");
+            }
+            "server_tls_pinning" => self.server_tls_pinning = yes_no(value, key)?,
             "correlate_diameter" => self.correlate_diameter = number(value, key)?,
             "correlate_min_score" => self.correlate_min_score = number(value, key)?,
             "train_min_side" => self.train_min_side = count(value, key)?,
