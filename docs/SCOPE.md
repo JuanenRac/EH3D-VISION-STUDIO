@@ -14,7 +14,7 @@ The program of the suite that looks at a picture of a board or a part: it finds 
 * Aligns a board to its design from two or more fiducials (turn, shift and, if allowed, size) with the residual in millimetres, and prints the marks as the options of ISOCAM.
 * Measures parts (centre, turn, sides, area), judges them against the body of their package, finds which way a part is held, the pitch of a row of pads and the footprint of pads, and the correction of a picked part.
 * Checks the quality of a picture, compares two pictures or a picture with a reference through a mask of tolerance, and writes a report of a folder as CSV or as one page that stands alone.
-* Reads a live camera through one interface that is tried only on a simulated camera, and calibrates with a board of numbered markers (ChArUco).
+* Reads a live camera through one interface that is tried only on a simulated camera, and calibrates with a board of numbered markers (ChArUco), also step by step (`charuco guide`); `find --camera` and `camera grab` take a picture from the camera of `vision.cfg`.
 * Talks to the EH3D server through the client of the suite, shows all of this in a window in eight languages, and reads files only within a size limit.
 
 ## What it will not do

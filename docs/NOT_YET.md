@@ -4,6 +4,7 @@ Good ideas that are not in the current version. Writing them here keeps anybody 
 
 | Idea | Why not yet | Revisit when |
 |---|---|---|
+| A guided calibration in the window | `charuco guide` walks the steps in the terminal; the window has no panel for it | the guide has been used with a real camera |
 | A live camera on a real camera | The backends of Media Foundation, V4L2 and libcamera are written as skeletons, the backend of the `nokhwa` crate (feature `nokhwa`) is compiled and its conversions are tested on made-up bytes but it offers no camera property yet, and the reader of motion JPEG frames was tried only on frames made by the tests; none was ever run on a camera | a person connects a camera and runs each backend |
 | Photographs of real boards | Every test uses pictures drawn by the tests, which are clean in ways a photograph is not | a person gives photographs to try the searches on |
 | The search for the server tried on a real network | The resolver of the suite is linked with the feature `mdns` and the list of candidates is tried with a scripted resolver, never with a real network | a person runs it on a network with a server |

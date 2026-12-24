@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **The camera of `vision.cfg` from the command line, and a guided calibration (tried with the simulated camera and a folder of pictures only, never with a real camera):** `find --camera` searches a picture taken from the camera of `capture_backend`, `camera list` and `camera grab --output FILE.pgm` list the cameras and keep one picture, and `charuco guide` walks the calibration in five steps in the eight languages (with `capture_backend = sim` the board is put in front of the simulated camera; the file says `evidence = simulator`, which a real camera refuses). A real camera needs a program built with the feature `nokhwa` (off by default, not in the released packages); `auto` never falls back to a made-up picture.
+
+### Changed
+
+- **`find` gives millimetres when `mm_per_px` of `vision.cfg` is known** and `--known-mm` is not given, as `measure` already does.
 - The workflows build against the newest released versions of the sibling libraries of the suite.
 
 ## [0.2.3] - Talks to the server over HTTPS (not tried against a real server)
