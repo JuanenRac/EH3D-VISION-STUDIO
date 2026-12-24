@@ -4,8 +4,6 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
-- The workflows build against the EH3D-CORE-LIBS whose file readers limit what a small hostile file can make them do.
-
 ## [0.2.3] - Talks to the server over HTTPS (not tried against a real server)
 
 ### Fixed
