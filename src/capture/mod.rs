@@ -24,6 +24,7 @@ pub mod nokhwa_cam;
 pub mod pixels;
 pub mod settle;
 pub mod sim;
+pub mod source;
 #[cfg(all(feature = "v4l2", target_os = "linux"))]
 pub mod v4l2;
 

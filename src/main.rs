@@ -7,6 +7,7 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D). GPL-3.0-or-later.
 #![forbid(unsafe_code)]
 
+mod camcli;
 mod cli_args;
 mod verbs;
 
@@ -87,7 +88,8 @@ use std::process::ExitCode;
 
 const HELP: &str = "eh3d-vision: fiducials in a camera image
 
-  eh3d-vision find IMAGE [--light] [--min-diam PX] [--max-diam PX] [--known-mm D] [--refine] [--undistort] [--flatten PX]   the round marks found (--known-mm gives millimetres, --refine the centre to a fraction of a pixel with a confidence, --undistort straightens the places with lens_k1 and lens_k2 of vision.cfg, --flatten takes uneven light out first)
+  eh3d-vision find (IMAGE | --camera) [--light] [--min-diam PX] [--max-diam PX] [--known-mm D] [--refine] [--undistort] [--flatten PX]   the round marks found (--known-mm gives millimetres, --refine the centre to a fraction of a pixel with a confidence, --undistort straightens the places with lens_k1 and lens_k2 of vision.cfg, --flatten takes uneven light out first; --camera takes the picture from the camera of capture_backend of vision.cfg instead of a file, and without --known-mm the millimetres come from mm_per_px)
+  eh3d-vision camera (list | grab --output FILE.pgm) [--lang CODE] [--replace]   the cameras of capture_backend of vision.cfg, or one picture of the camera of capture_camera written to a file (auto is the camera of the system and needs a program built with the feature nokhwa; sim is the simulated camera and files a folder of pictures; no real camera has been tried)
   eh3d-vision align DESIGN.csv MEASURED.csv [--scale] [--pair-nearest] [--any-turn] [--isocam-args] [--max-rms 0.1] [--max-stretch 0.01]   the turn and the shift that put the board where it is (--any-turn, or pair_any_turn of vision.cfg, pairs the marks whatever the turn of the board, with a mark missing or an extra one)
   eh3d-vision measure IMAGE [--mm-per-px V] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   the parts of a picture: centre, turn, length, width and area in millimetres, as a CSV or JSON file
   eh3d-vision crosses IMAGE [--turned] [--light] [--min-size PX] [--max-size PX] [--flatten PX]   the cross-shaped marks found (plus signs; with --turned the arms may have any angle and the angle is printed)
@@ -114,6 +116,7 @@ const HELP: &str = "eh3d-vision: fiducials in a camera image
   eh3d-vision refcheck REFERENCE PICTURE [--tolerance MASK.pgm] [--threshold V] [--min-area PX] [--max-changed F] [--map FILE.pgm] [--format csv|json] [--output FILE] [--replace]   a picture compared with a reference of the same size through a mask of tolerance (a mask pixel at 0 keeps the general threshold, 1 to 254 allows that many levels more, 255 is not looked at): the pixels outside the tolerance, how much they pass it, in how many regions and where; --map writes them as a picture; exit 1 when the share is above the limit
   eh3d-vision charuco card [--lang CODE] [--output FILE.svg] [--replace]   the board of calibration (squares and markers, calib_squares_x, calib_squares_y, calib_square_mm and calib_marker_seed of vision.cfg) as a drawing in millimetres to print at 100 %, with the guide in the language
   eh3d-vision charuco calibrate IMAGE [--check-mm D] [--allow-unchecked] [--output FILE.cal] [--replace]   the calibration of the camera from a picture of that board: the markers are read, the corners found, the map from pixels to millimetres fitted three ways and refused when the residual, the gap between the methods or the distance D measured with a ruler between the two outer corners of a row (calib_check_mm) do not hold; without D the calibration is refused unless --allow-unchecked or calib_allow_unchecked
+  eh3d-vision charuco guide [--check-mm D] [--allow-unchecked] [--output FILE.cal] [--lang CODE] [--replace]   the same calibration step by step with the camera of vision.cfg (with capture_backend = sim the board is put in front of the simulated camera, and the result is not valid for a real one)
   eh3d-vision train IMAGE --rect X,Y,W,H [--rect X,Y,W,H ...] --output FILE [--replace|--overwrite|--create] [--flatten PX] [--json]   a mark that is none of the known shapes, trained from one or more rectangles cut around it (all of the same size, from train_min_side to train_max_side): their average is kept in a file of a mark (the first line is EH3DMARK 1); a file that exists is never written over unless --replace (--overwrite says the same, --create asks for a new file, the default); exit 1 when the examples do not look like each other, have no contrast, or the mark looks like itself a few pixels away (it could not be told from its neighbours)
   eh3d-vision locate --mark FILE IMAGE [--turn DEG] [--min-score S] [--flatten PX] [--json]   the places of the picture that look like a trained mark, with the angle and the score of each (--turn lets the search turn the mark up to DEG each way, 180 is every angle; train_turn_max_deg of vision.cfg when it is not given); exit 1 when the mark is not found, is ambiguous or is found more times than max_parts
   eh3d-vision pair DESIGN.csv MEASURED.csv [--any-turn] [--max-turn DEG] [--tolerance MM] [--min-marks N] [--json]   which mark found goes with which mark of the design: by place by default (the same number of marks, the board nearly where it should be), or with --any-turn whatever the turn of the board, up to --max-turn (pair_max_turn_deg of vision.cfg), with a mark missing or an extra one told apart, and the turn, the shift and what is left over; exit 1 when the pairing is ambiguous (a design that looks the same when turned: narrow --max-turn), none is found or fewer marks than --min-marks are paired
@@ -830,7 +833,7 @@ fn discovery_client(_settings: sc::Settings) -> Result<Client, String> {
 fn charuco_run(args: &mut Vec<String>, cfg: &Config, replace: bool) -> Result<(), String> {
     let output = flag(args, "--output")?;
     if args.is_empty() {
-        return Err("charuco needs card or calibrate".into());
+        return Err("charuco needs card, calibrate or guide".into());
     }
     let what = args.remove(0);
     let spec = cfg.board_spec();
@@ -869,7 +872,8 @@ fn charuco_run(args: &mut Vec<String>, cfg: &Config, replace: bool) -> Result<()
             );
             deliver(&cal.to_text(), output, replace)
         }
-        other => Err(format!("charuco {other}: it is card or calibrate")),
+        "guide" => camcli::guided(args, cfg, output, replace),
+        other => Err(format!("charuco {other}: it is card, calibrate or guide")),
     }
 }
 
@@ -890,6 +894,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 s.max_diameter = num(&v, "--max-diam")?;
             }
             let refine_on = switch(&mut args, "--refine");
+            let camera = switch(&mut args, "--camera");
             let undistort_on = switch(&mut args, "--undistort");
             let flatten_px = flag(&mut args, "--flatten")?
                 .map(|v| count(&v, "--flatten"))
@@ -897,10 +902,18 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             let known = flag(&mut args, "--known-mm")?
                 .map(|v| num(&v, "--known-mm"))
                 .transpose()?;
-            finish(&args, 1)?;
-            let path = args.first().ok_or("find needs an image")?;
+            finish(&args, usize::from(!camera))?;
             let cfg = config();
-            let img = picture(path, &cfg, flatten_px)?;
+            let img = if camera {
+                let img = camcli::frame(&cfg)?;
+                match flatten_px.unwrap_or(cfg.flatten_window) {
+                    0 => img,
+                    window => flatten(&img, window)?,
+                }
+            } else {
+                let path = args.first().ok_or("find needs an image")?;
+                picture(path, &cfg, flatten_px)?
+            };
             let mut found = find_with(&img, &s, cfg.threshold)?;
             // the centre to a fraction of a pixel, and the confidence of each mark, when the option or the configuration file asks for it
             let mut confidence: Vec<f64> = Vec::new();
@@ -923,6 +936,10 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             }
             let scale = match (known, found.first()) {
                 (Some(mm), Some(f)) => Some(Scale::from_known_diameter(f.diameter, mm)?),
+                // no mark of a known size was named: the millimetres of a pixel of vision.cfg, when they are known
+                (None, _) if cfg.mm_per_px > 0.0 => Some(Scale {
+                    mm_per_px: cfg.mm_per_px,
+                }),
                 _ => None,
             };
             for (i, f) in found.iter().enumerate() {
@@ -1897,6 +1914,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 Err("the board does not give a good scale".into())
             }
         }
+        "camera" => camcli::camera(&mut args, &config()),
         "charuco" => {
             let replace = switch(&mut args, "--replace");
             let cfg = config();
@@ -2149,7 +2167,7 @@ fn exit_code(message: &str) -> u8 {
         " must be ",
         "has no value",
         "is given twice",
-        ": it is card or calibrate",
+        ": it is card, calibrate or guide",
     ];
     if USAGE.iter().any(|m| message.contains(m)) {
         2

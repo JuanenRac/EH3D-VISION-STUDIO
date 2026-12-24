@@ -11,6 +11,7 @@
 
 pub mod card;
 pub mod detect;
+pub mod guide;
 pub mod solve;
 pub mod store;
 
