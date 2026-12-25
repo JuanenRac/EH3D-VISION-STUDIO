@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+**No macOS binaries in this release:** GitHub does not assign macOS machines at present. They come back when it does.
+
 ### Fixed
 
 - **The window no longer takes an unknown option for a file (a change that scripts will notice):** `eh3d-vision-gui` opens bare file names and `--open FILE`, at most eight; an unknown option, or one of the picture given without `--shot`, ends with the exit code 2 and writes the reason in `eh3d-vision-gui-error.txt`. A file whose name starts with `-` is opened with `--open`.
