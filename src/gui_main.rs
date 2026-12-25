@@ -13,8 +13,10 @@
 
 use eh3d_vision_studio::config::Config;
 use eh3d_vision_studio::shot;
-use std::path::PathBuf;
 use std::process::ExitCode;
+
+/// The most files a run of the window takes.
+const MAX_FILES: usize = 8;
 
 /// Writes why the window could not open where a person can find it, since there is no console to print it on.
 fn report_error(text: &str) {
@@ -27,7 +29,7 @@ fn report_error(text: &str) {
 /// The picture mode: `--shot FILE.png` opens the window with the default values, saves what it draws as a PNG file and closes. The exit code is 0 when the file was written, 1 when it
 /// was not and 2 when the arguments are wrong; the reason is written on the error output, which a script that redirects it can read.
 fn take_picture(args: &[String]) -> ExitCode {
-    let parsed = match shot::parse_window_args(args, 8) {
+    let parsed = match shot::parse_window_args(args, MAX_FILES) {
         Ok(parsed) => parsed,
         Err(e) => {
             eprintln!("error: {e}");
@@ -55,7 +57,14 @@ fn main() -> ExitCode {
     if shot::wants_picture(&args) {
         return take_picture(&args);
     }
-    let files: Vec<PathBuf> = std::env::args_os().skip(1).map(PathBuf::from).collect();
+    let files = match shot::parse_open_args(&args, MAX_FILES) {
+        Ok(files) => files,
+        Err(e) => {
+            report_error(&e);
+            eprintln!("error: {e}");
+            return ExitCode::from(2);
+        }
+    };
     let (cfg, problem) = Config::load();
     match eh3d_vision_studio::gui::run(files, cfg, problem) {
         Ok(()) => ExitCode::SUCCESS,

@@ -169,7 +169,9 @@ pub fn parse_window_args(args: &[String], max_files: usize) -> Result<WindowArgs
                 let path = iter.next().ok_or("--open needs a file")?;
                 add_file(&mut parsed, path, max_files)?;
             }
-            other if other.starts_with("--") => return Err(format!("unknown option {other}")),
+            other if other.len() > 1 && other.starts_with('-') => {
+                return Err(format!("unknown option {other}"))
+            }
             other => add_file(&mut parsed, other, max_files)?,
         }
     }
@@ -199,6 +201,16 @@ pub fn parse_window_args(args: &[String], max_files: usize) -> Result<WindowArgs
         }
     };
     Ok(parsed)
+}
+
+/// The files of a run that only opens the window: bare file names and `--open FILE`, at most `max_files`. An option that is unknown, or one of the picture that would do nothing
+/// here, is a wrong use.
+pub fn parse_open_args(args: &[String], max_files: usize) -> Result<Vec<PathBuf>, String> {
+    let parsed = parse_window_args(args, max_files)?;
+    if parsed.lang.is_some() {
+        return Err("--lang needs --shot".to_owned());
+    }
+    Ok(parsed.files)
 }
 
 fn add_file(parsed: &mut WindowArgs, path: &str, max_files: usize) -> Result<(), String> {
@@ -279,6 +291,24 @@ mod tests {
         );
         assert_eq!(parsed.lang, Some(Lang::Pt));
         assert_eq!(parsed.shot, None);
+    }
+
+    #[test]
+    fn a_run_that_only_opens_the_window_takes_files_and_refuses_the_rest() {
+        let files = parse_open_args(&args(&["a.pgm", "--open", "design.csv"]), 8).unwrap();
+        assert_eq!(files, [PathBuf::from("a.pgm"), PathBuf::from("design.csv")]);
+        for (list, reason) in [
+            (vec!["--nonsense"], "unknown option --nonsense"),
+            (vec!["a.pgm", "-x"], "unknown option -x"),
+            (vec!["--lang", "es"], "--lang needs --shot"),
+            (vec!["--align"], "need --shot"),
+            (vec!["--open"], "needs a file"),
+        ] {
+            let error = parse_open_args(&args(&list), 8).unwrap_err();
+            assert!(error.contains(reason), "{list:?}: {error}");
+        }
+        let error = parse_open_args(&args(&["a", "b", "c"]), 2).unwrap_err();
+        assert!(error.contains("at most 2 files"), "{error}");
     }
 
     #[test]

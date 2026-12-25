@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **The window no longer takes an unknown option for a file (a change that scripts will notice):** `eh3d-vision-gui` opens bare file names and `--open FILE`, at most eight; an unknown option, or one of the picture given without `--shot`, ends with the exit code 2 and writes the reason in `eh3d-vision-gui-error.txt`. A file whose name starts with `-` is opened with `--open`.
+
 ### Added
 
 - **The camera of `vision.cfg` from the command line, and a guided calibration (tried with the simulated camera and a folder of pictures only, never with a real camera):** `find --camera` searches a picture taken from the camera of `capture_backend`, `camera list` and `camera grab --output FILE.pgm` list the cameras and keep one picture, and `charuco guide` walks the calibration in five steps in the eight languages (with `capture_backend = sim` the board is put in front of the simulated camera; the file says `evidence = simulator`, which a real camera refuses). A real camera needs a program built with the feature `nokhwa` (off by default, not in the released packages); `auto` never falls back to a made-up picture.
