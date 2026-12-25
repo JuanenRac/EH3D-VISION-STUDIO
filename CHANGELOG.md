@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.2.4] - Camera from the command line and guided calibration (simulated camera only)
+
 **No macOS binaries in this release:** GitHub does not assign macOS machines at present. They come back when it does.
 
 ### Fixed
