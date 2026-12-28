@@ -513,7 +513,7 @@ fn put_progressive(state: &Progressive, plane: &mut [u8], plane_w: usize) -> Res
         .quant
         .ok_or_else(|| fail(BAD_TABLE, "the coded data needs a table that was not given"))?;
     let cos = cosines();
-    for (n, coefficients) in state.coefficients.chunks_exact(64).enumerate() {
+    for (n, coefficients) in state.coefficients.chunks(64).enumerate() {
         let mut block = [0f32; 64];
         for (k, step) in q.iter().enumerate() {
             block[ZIGZAG[k]] = f32::from(coefficients[ZIGZAG[k]]) * f32::from(*step);
