@@ -236,13 +236,13 @@ fn refine_block(w: &mut Writer, f: &[i32; 64], s: &Scan) {
             w.bits(bit, 1);
         }
     };
-    for k in s.ss..=s.se {
+    for (k, &value) in f.iter().enumerate().take(s.se + 1).skip(s.ss) {
         let m = magnitude(k);
         if m > 1 {
             corrections.push((m & 1) as u32);
         } else if m == 1 {
             w.ac(zeros, 1);
-            w.bits(u32::from(f[k] > 0), 1);
+            w.bits(u32::from(value > 0), 1);
             send(w, &mut corrections);
             zeros = 0;
         } else {
