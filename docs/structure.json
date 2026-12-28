@@ -30,6 +30,19 @@
       "accent": "a",
       "rows": [
         {
+          "name": "calibpanel.rs",
+          "desc": {
+            "en": "the calibration of the camera step by step in the window, without a screen",
+            "es": "la calibración de la cámara paso a paso en la ventana, sin pantalla",
+            "de": "die Kamerakalibrierung Schritt für Schritt im Fenster, ohne Bildschirm",
+            "fr": "l'étalonnage de la caméra pas à pas dans la fenêtre, sans écran",
+            "it": "la calibrazione della fotocamera passo per passo nella finestra, senza schermo",
+            "ja": "画面なしで動く、ウィンドウの手順式カメラ校正",
+            "zh": "窗口中分步相机标定，无需屏幕即可运行",
+            "pt": "a calibração da câmara passo a passo na janela, sem ecrã"
+          }
+        },
+        {
           "name": "lib.rs",
           "desc": {
             "en": "the library: what every command uses",
@@ -816,6 +829,32 @@
       "span": 3,
       "accent": "d",
       "rows": [
+        {
+          "name": "calibpanel.rs",
+          "desc": {
+            "en": "tests of the calibration step by step of the window, with the simulated camera",
+            "es": "pruebas de la calibración paso a paso de la ventana, con la cámara simulada",
+            "de": "Tests der schrittweisen Kalibrierung im Fenster mit der simulierten Kamera",
+            "fr": "tests de l'étalonnage pas à pas de la fenêtre, avec la caméra simulée",
+            "it": "test della calibrazione passo per passo della finestra, con la fotocamera simulata",
+            "ja": "模擬カメラを使ったウィンドウの手順式校正のテスト",
+            "zh": "使用模拟相机对窗口分步标定的测试",
+            "pt": "testes da calibração passo a passo da janela, com a câmara simulada"
+          }
+        },
+        {
+          "name": "progressive.rs",
+          "desc": {
+            "en": "progressive JPEG frames of a coder of the test: read back, cut, changed and out of order",
+            "es": "tramas JPEG progresivas de un codificador de la prueba: leídas, cortadas, cambiadas y fuera de orden",
+            "de": "progressive JPEG-Frames eines Testkodierers: gelesen, abgeschnitten, verändert und außer der Reihe",
+            "fr": "trames JPEG progressives d'un codeur du test : relues, coupées, modifiées et hors d'ordre",
+            "it": "fotogrammi JPEG progressivi di un codificatore del test: riletti, tagliati, modificati e fuori ordine",
+            "ja": "テストの符号化器によるプログレッシブJPEGフレーム：読み戻し、切断、変更、順序違い",
+            "zh": "测试编码器生成的渐进式 JPEG 帧：回读、截断、改动和乱序",
+            "pt": "tramas JPEG progressivas de um codificador do teste: lidas, cortadas, alteradas e fora de ordem"
+          }
+        },
         {
           "name": "readme.rs",
           "desc": {

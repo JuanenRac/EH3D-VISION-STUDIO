@@ -6,7 +6,7 @@ EH3D-VISION-STUDIO is a working program on a computer: a library (`eh3d_vision_s
 
 ## Capabilities
 
-The official state of each capability is in `REQUIREMENTS.md`. The register has 67 requirements: 52 implemented, 11 prototype, 4 planned and 0 validated. By progress: 52 done, 11 partial, 0 pending and 4 blocked. This page never states a state that `REQUIREMENTS.md` does not.
+The official state of each capability is in `REQUIREMENTS.md`. The register has 69 requirements: 54 implemented, 11 prototype, 4 planned and 0 validated. By progress: 54 done, 11 partial, 0 pending and 4 blocked. This page never states a state that `REQUIREMENTS.md` does not.
 
 ## Open questions
 
@@ -26,7 +26,7 @@ The official state of each capability is in `REQUIREMENTS.md`. The register has 
 * The backends of live cameras are skeletons that have not been run on a real camera.
 * Unless `pair_any_turn` (`align --any-turn`, `Env::any_turn` of the loop) is set, `align` and the loop pair marks by place, so a board turned a lot or a mark missing is refused there; a design that looks the same when turned is refused unless the turn allowed is narrowed.
 * The panel of the window that trains a mark is tested as logic only; the dragging of the rectangles and what is painted have not been looked at, and a long search holds the window until it ends.
-* The reader of motion JPEG frames reads the baseline kind only and was tried on frames made by a coder of the tests, never on frames of a camera; the card of dots was never printed and measured, and the check of the light and the search for the holes of a tape were tried on drawn pictures only.
+* The reader of motion JPEG frames reads the baseline and progressive kinds and was tried on frames made by a coder of the tests, never on frames of a camera; the card of dots was never printed and measured, and the check of the light and the search for the holes of a tape were tried on drawn pictures only.
 * The turn of a part is measured as for a rectangle, so a part that is not a rectangle gets the turn of its long axis.
 * The look for the server by mDNS has the resolver of the suite only when the program is built with the feature `mdns`; the list of candidates and its limits are tried with a scripted resolver and no real network was asked.
 * The drawing of the window is not covered by tests; only its logic is, and no person has looked at it on a screen.

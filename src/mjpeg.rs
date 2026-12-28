@@ -3,13 +3,13 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
-//! A reader of the pictures of a motion JPEG frame that never trusts the bytes. It reads the baseline kind of JPEG (one scan or several, sequential, 8 bits, Huffman, with restart
+//! A reader of the pictures of a motion JPEG frame that never trusts the bytes. It reads the baseline kind of JPEG and the progressive kind (8 bits, Huffman, with restart
 //! intervals; one component or three, any sampling from 1 to 4) and gives the brightness of the picture, which is what every search of the program works on. The colour components are
-//! read to find their place in the data and then thrown away.
+//! read to find their place in the data and then thrown away. A progressive picture is given only when every coefficient of its brightness has arrived with all its bits.
 //!
 //! Every frame is hostile until it has been read: the size of the file, the number of pixels and the tables are checked before anything is made from them, nothing is allocated from
 //! a number of the frame beyond the limits of [`JpegSettings`], and a frame that is cut, has a marker where none can be, a table that cannot be, a code that is not in its table or a
-//! size that is absurd is an error with a code that does not change and never a panic. A kind of JPEG that is not read (progressive, arithmetic, 12 bits, four components) is the
+//! size that is absurd is an error with a code that does not change and never a panic. A kind of JPEG that is not read (arithmetic, lossless, 12 bits, four components) is the
 //! error [`UNSUPPORTED`] and not a guess. The picture is given only when the frame ends with its end marker.
 
 /// The code of the refusal of bytes that do not begin as a JPEG picture.
@@ -88,6 +88,9 @@ pub fn code_of(error: &str) -> &str {
 fn fail(code: &str, why: &str) -> String {
     format!("{code}: {why}")
 }
+
+/// The most scans of a progressive picture that are read; the usual coders write about ten.
+pub const MAX_SCANS: usize = 64;
 
 /// The order of the coefficients of a block of 8 by 8 in the data (zigzag), as the place of each in the block row after row.
 const ZIGZAG: [usize; 64] = [
@@ -267,6 +270,260 @@ fn be16(bytes: &[u8], at: usize) -> Option<usize> {
     Some(usize::from(*bytes.get(at)?) << 8 | usize::from(*bytes.get(at + 1)?))
 }
 
+/// The part of the coefficients a scan carries: from `ss` to `se` of the zigzag order, from bit `al` up, and when `ah` is not 0 one more bit of what was there.
+#[derive(Clone, Copy)]
+struct Spectral {
+    ss: usize,
+    se: usize,
+    ah: u8,
+    al: u8,
+}
+
+/// The coefficients of the brightness of a progressive picture, gathered scan after scan.
+struct Progressive {
+    /// The blocks of the padded plane, row after row; each block in its natural order.
+    coefficients: Vec<i16>,
+    blocks_x: usize,
+    /// For each place of the zigzag order the lowest bit that has arrived, when any has.
+    level: [Option<u8>; 64],
+    /// The table of quantisation of the brightness as it was at its first scan.
+    quant: Option<[u16; 64]>,
+    scans: usize,
+}
+
+impl Progressive {
+    /// Takes note of the part of the brightness a scan carries; a part that does not follow what came before is refused.
+    fn note(&mut self, sp: Spectral) -> Result<(), String> {
+        for level in &mut self.level[sp.ss..=sp.se] {
+            let fits = match *level {
+                None => sp.ah == 0,
+                Some(l) => sp.ah == l && sp.al + 1 == l,
+            };
+            if !fits {
+                return Err(fail(BAD_DATA, "a scan does not follow the ones before it"));
+            }
+            *level = Some(sp.al);
+        }
+        Ok(())
+    }
+
+    fn complete(&self) -> bool {
+        self.level.iter().all(|l| *l == Some(0))
+    }
+}
+
+fn clamp16(v: i32) -> i16 {
+    v.clamp(i32::from(i16::MIN), i32::from(i16::MAX)) as i16
+}
+
+/// One more bit of a coefficient that is already not 0.
+fn refine(bits: &mut Bits, c: &mut i16, step: i16) -> Result<(), String> {
+    if bits.bit()? == 1 && (*c & step) == 0 {
+        *c = c.saturating_add(if *c >= 0 { step } else { -step });
+    }
+    Ok(())
+}
+
+/// The first bits of the coefficients `ss` to `se` of one block; `run` counts the blocks that are still to be left as they are.
+fn ac_first(
+    bits: &mut Bits,
+    table: &Huffman,
+    block: &mut [i16],
+    sp: Spectral,
+    run: &mut u32,
+) -> Result<(), String> {
+    if *run > 0 {
+        *run -= 1;
+        return Ok(());
+    }
+    let mut k = sp.ss;
+    while k <= sp.se {
+        let rs = bits.symbol(table)?;
+        let (zeros, size) = (u32::from(rs >> 4), u32::from(rs & 15));
+        if size == 0 {
+            if zeros < 15 {
+                *run = (1u32 << zeros) + bits.bits(zeros)? as u32 - 1;
+                break;
+            }
+            k += 16;
+            continue;
+        }
+        if size > 10 {
+            return Err(fail(BAD_DATA, "a size of a coefficient that cannot be"));
+        }
+        k += zeros as usize;
+        if k > sp.se {
+            return Err(fail(
+                BAD_DATA,
+                "the coefficients of a block run past its end",
+            ));
+        }
+        let v = extend(bits.bits(size)?, size);
+        block[ZIGZAG[k]] = clamp16(v.saturating_mul(1 << sp.al));
+        k += 1;
+    }
+    Ok(())
+}
+
+/// One more bit of the coefficients `ss` to `se` of one block, with the new ones that appear at this bit.
+fn ac_refine(
+    bits: &mut Bits,
+    table: &Huffman,
+    block: &mut [i16],
+    sp: Spectral,
+    run: &mut u32,
+) -> Result<(), String> {
+    let step = 1i16 << sp.al;
+    let mut k = sp.ss;
+    if *run == 0 {
+        while k <= sp.se {
+            let rs = bits.symbol(table)?;
+            let (mut zeros, size) = (u32::from(rs >> 4), rs & 15);
+            let mut new = 0i16;
+            if size != 0 {
+                if size != 1 {
+                    return Err(fail(BAD_DATA, "a size of a coefficient that cannot be"));
+                }
+                new = if bits.bit()? == 1 { step } else { -step };
+            } else if zeros != 15 {
+                *run = (1u32 << zeros) + bits.bits(zeros)? as u32;
+                break;
+            }
+            // over the coefficients that are there already (each takes a bit) and over `zeros` of those that are 0
+            while k <= sp.se {
+                let c = &mut block[ZIGZAG[k]];
+                if *c != 0 {
+                    refine(bits, c, step)?;
+                } else if zeros == 0 {
+                    break;
+                } else {
+                    zeros -= 1;
+                }
+                k += 1;
+            }
+            if new != 0 {
+                if k > sp.se {
+                    return Err(fail(
+                        BAD_DATA,
+                        "the coefficients of a block run past its end",
+                    ));
+                }
+                block[ZIGZAG[k]] = new;
+            }
+            k += 1;
+        }
+    }
+    if *run > 0 {
+        while k <= sp.se {
+            let c = &mut block[ZIGZAG[k]];
+            if *c != 0 {
+                refine(bits, c, step)?;
+            }
+            k += 1;
+        }
+        *run -= 1;
+    }
+    Ok(())
+}
+
+/// One scan of a progressive picture. The blocks of the other components are read to pass over them; only the brightness is kept.
+#[allow(clippy::too_many_arguments)]
+fn decode_progressive_scan(
+    bits: &mut Bits,
+    f: &Frame,
+    scan: &[ScanComp],
+    sp: Spectral,
+    dc: &[Option<Huffman>; 4],
+    ac: &[Option<Huffman>; 4],
+    restart_interval: usize,
+    state: &mut Progressive,
+) -> Result<(), String> {
+    let missing = || fail(BAD_TABLE, "the coded data needs a table that was not given");
+    let interleaved = scan.len() > 1;
+    let (grid_x, grid_y) = if interleaved || f.comps.len() == 1 {
+        (f.mcus_x, f.mcus_y)
+    } else {
+        let c = &f.comps[scan[0].index];
+        (
+            (f.width * c.h).div_ceil(f.hmax).div_ceil(8),
+            (f.height * c.v).div_ceil(f.vmax).div_ceil(8),
+        )
+    };
+    let mut pred = vec![0i32; scan.len()];
+    let mut run = 0u32;
+    for n in 0..grid_x * grid_y {
+        if restart_interval > 0 && n > 0 && n % restart_interval == 0 {
+            bits.restart()?;
+            pred.iter_mut().for_each(|p| *p = 0);
+            run = 0;
+        }
+        let (mx, my) = (n % grid_x, n / grid_x);
+        for (k, c) in scan.iter().enumerate() {
+            let comp = &f.comps[c.index];
+            let (bh, bv) = if interleaved {
+                (comp.h, comp.v)
+            } else {
+                (1, 1)
+            };
+            for by in 0..bv {
+                for bx in 0..bh {
+                    let mut passed = [0i16; 64];
+                    let block: &mut [i16] = if c.index == 0 {
+                        let (x, y) = (mx * bh + bx, my * bv + by);
+                        let at = (y * state.blocks_x + x) * 64;
+                        state
+                            .coefficients
+                            .get_mut(at..at + 64)
+                            .ok_or_else(|| fail(BAD_DATA, "a block is outside the picture"))?
+                    } else {
+                        &mut passed
+                    };
+                    if sp.ss > 0 {
+                        let table = ac[c.ta].as_ref().ok_or_else(missing)?;
+                        if sp.ah == 0 {
+                            ac_first(bits, table, block, sp, &mut run)?;
+                        } else {
+                            ac_refine(bits, table, block, sp, &mut run)?;
+                        }
+                    } else if sp.ah == 0 {
+                        let table = dc[c.td].as_ref().ok_or_else(missing)?;
+                        let t = u32::from(bits.symbol(table)?);
+                        if t > 11 {
+                            return Err(fail(
+                                BAD_DATA,
+                                "a size of the first coefficient that cannot be",
+                            ));
+                        }
+                        let diff = extend(bits.bits(t)?, t);
+                        pred[k] = pred[k].saturating_add(diff).clamp(-32768, 32767);
+                        block[0] = clamp16(pred[k].saturating_mul(1 << sp.al));
+                    } else if bits.bit()? == 1 {
+                        block[0] |= 1i16 << sp.al;
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Turns the gathered coefficients into the samples of the plane.
+fn put_progressive(state: &Progressive, plane: &mut [u8], plane_w: usize) -> Result<(), String> {
+    let q = state
+        .quant
+        .ok_or_else(|| fail(BAD_TABLE, "the coded data needs a table that was not given"))?;
+    let cos = cosines();
+    for (n, coefficients) in state.coefficients.chunks_exact(64).enumerate() {
+        let mut block = [0f32; 64];
+        for (k, step) in q.iter().enumerate() {
+            block[ZIGZAG[k]] = f32::from(coefficients[ZIGZAG[k]]) * f32::from(*step);
+        }
+        let (px, py) = ((n % state.blocks_x) * 8, (n / state.blocks_x) * 8);
+        put_block(&block, &cos, plane, plane_w, px, py);
+    }
+    Ok(())
+}
+
 fn cosines() -> [[f32; 8]; 8] {
     let mut c = [[0f32; 8]; 8];
     for (x, row) in c.iter_mut().enumerate() {
@@ -305,6 +562,7 @@ pub fn decode(bytes: &[u8], s: &JpegSettings) -> Result<crate::image::Gray, Stri
     let mut restart_interval = 0usize;
     let mut plane: Option<(Vec<u8>, usize, usize)> = None;
     let mut luma_done = false;
+    let mut progressive: Option<Progressive> = None;
     let mut at = 2usize;
     loop {
         // the next marker: 0xFF and then a byte that is not 0 or 0xFF
@@ -342,17 +600,29 @@ pub fn decode(bytes: &[u8], s: &JpegSettings) -> Result<crate::image::Gray, Stri
                 }
                 restart_interval = be16(body, 0).unwrap_or(0);
             }
-            0xC0 | 0xC1 => {
+            0xC0..=0xC2 => {
                 if frame.is_some() {
                     return Err(fail(BAD_MARKER, "the frame header comes twice"));
                 }
                 let f = parse_sof(body, s)?;
                 let (pw, ph) = (f.mcus_x * f.comps[0].h * 8, f.mcus_y * f.comps[0].v * 8);
                 plane = Some((vec![0u8; pw * ph], pw, ph));
+                if marker == 0xC2 {
+                    progressive = Some(Progressive {
+                        coefficients: vec![0i16; (pw / 8) * (ph / 8) * 64],
+                        blocks_x: pw / 8,
+                        level: [None; 64],
+                        quant: None,
+                        scans: 0,
+                    });
+                }
                 frame = Some(f);
             }
-            0xC2 | 0xC3 | 0xC5..=0xC7 | 0xC9..=0xCB | 0xCD..=0xCF => {
-                return Err(fail(UNSUPPORTED, "only the baseline kind of JPEG is read"));
+            0xC3 | 0xC5..=0xC7 | 0xC9..=0xCB | 0xCD..=0xCF => {
+                return Err(fail(
+                    UNSUPPORTED,
+                    "only the baseline and progressive kinds of JPEG are read",
+                ));
             }
             0xDA => {
                 let Some(f) = frame.as_ref() else {
@@ -361,8 +631,35 @@ pub fn decode(bytes: &[u8], s: &JpegSettings) -> Result<crate::image::Gray, Stri
                         "the coded data comes before the frame header",
                     ));
                 };
-                let scan = parse_sos(body, f)?;
-                if !luma_done && scan.iter().any(|c| c.index == 0) {
+                let (scan, spectral) = parse_sos(body, f, progressive.is_some())?;
+                if let Some(state) = progressive.as_mut() {
+                    state.scans += 1;
+                    if state.scans > MAX_SCANS {
+                        return Err(fail(BAD_DATA, "the picture has too many scans"));
+                    }
+                    let luma = scan.iter().any(|c| c.index == 0);
+                    if luma {
+                        state.note(spectral)?;
+                        if state.quant.is_none() {
+                            state.quant = quant[f.comps[0].tq];
+                        }
+                    }
+                    // a scan of colour alone is passed over like any other bytes; one of several components holds the brightness among them
+                    if luma {
+                        let mut bits = Bits::new(bytes, at);
+                        decode_progressive_scan(
+                            &mut bits,
+                            f,
+                            &scan,
+                            spectral,
+                            &dc,
+                            &ac,
+                            restart_interval,
+                            state,
+                        )?;
+                        at = bits.pos;
+                    }
+                } else if !luma_done && scan.iter().any(|c| c.index == 0) {
                     if let Some((data, pw, _)) = plane.as_mut() {
                         let mut bits = Bits::new(bytes, at);
                         decode_scan(
@@ -382,6 +679,12 @@ pub fn decode(bytes: &[u8], s: &JpegSettings) -> Result<crate::image::Gray, Stri
                 }
             }
             _ => {}
+        }
+    }
+    if let (Some(state), Some((data, pw, _))) = (progressive.as_ref(), plane.as_mut()) {
+        if state.complete() {
+            put_progressive(state, data, *pw)?;
+            luma_done = true;
         }
     }
     let (Some(f), Some((data, pw, _)), true) = (frame, plane, luma_done) else {
@@ -545,7 +848,11 @@ struct ScanComp {
     ta: usize,
 }
 
-fn parse_sos(body: &[u8], f: &Frame) -> Result<Vec<ScanComp>, String> {
+fn parse_sos(
+    body: &[u8],
+    f: &Frame,
+    progressive: bool,
+) -> Result<(Vec<ScanComp>, Spectral), String> {
     let Some(&ns) = body.first() else {
         return Err(fail(BAD_MARKER, "the start of the coded data is cut"));
     };
@@ -577,8 +884,29 @@ fn parse_sos(body: &[u8], f: &Frame) -> Result<Vec<ScanComp>, String> {
         out.push(ScanComp { index, td, ta });
     }
     let tail = &body[1 + 2 * ns..];
+    let spectral = Spectral {
+        ss: usize::from(tail[0]),
+        se: usize::from(tail[1]),
+        ah: tail[2] >> 4,
+        al: tail[2] & 15,
+    };
+    if progressive {
+        let part = if spectral.ss == 0 {
+            spectral.se == 0
+        } else {
+            spectral.se >= spectral.ss && spectral.se <= 63 && ns == 1
+        };
+        let bit = spectral.al <= 13 && (spectral.ah == 0 || spectral.ah == spectral.al + 1);
+        if !part || !bit {
+            return Err(fail(BAD_DATA, "a scan carries a part that cannot be"));
+        }
+        return Ok((out, spectral));
+    }
     if tail != [0, 63, 0] {
-        return Err(fail(UNSUPPORTED, "only the baseline kind of JPEG is read"));
+        return Err(fail(
+            UNSUPPORTED,
+            "a baseline scan carries every coefficient",
+        ));
     }
     if ns > 1 && ns != f.comps.len() {
         return Err(fail(
@@ -586,7 +914,7 @@ fn parse_sos(body: &[u8], f: &Frame) -> Result<Vec<ScanComp>, String> {
             "a scan of some of the components together is not read",
         ));
     }
-    Ok(out)
+    Ok((out, spectral))
 }
 
 #[allow(clippy::too_many_arguments)]

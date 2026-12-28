@@ -50,6 +50,8 @@ enum Kind {
     Mask,
     SaveMark,
     LoadMark,
+    SaveCard,
+    SaveCalibration,
 }
 
 enum Outcome {
@@ -156,10 +158,14 @@ impl App {
             Kind::Design => &DESIGN_EXTENSIONS,
             Kind::Export => &OUTPUT_EXTENSIONS,
             Kind::SaveMark | Kind::LoadMark => &["eh3dmark"],
+            Kind::SaveCard => &["svg"],
+            Kind::SaveCalibration => &["cal"],
         };
         let export = match kind {
             Kind::Export => Some(self.win.suggested_output()),
             Kind::SaveMark => Some("mark.eh3dmark".to_string()),
+            Kind::SaveCard => Some("board.svg".to_string()),
+            Kind::SaveCalibration => Some("camera.cal".to_string()),
             _ => None,
         };
         self.dialog = Some(Dialog {
@@ -988,6 +994,64 @@ impl App {
         }
     }
 
+    fn calib_section(&mut self, ui: &mut egui::Ui) {
+        let lang = self.win.lang;
+        Self::heading(ui, Msg::CalibTitle.tr(lang));
+        if ui.button(Msg::CalibCard.tr(lang)).clicked() {
+            self.open_dialog(Kind::SaveCard);
+        }
+        if ui.button(Msg::CalibTake.tr(lang)).clicked() {
+            self.win.calib_take();
+        }
+        if ui
+            .add_enabled(
+                self.win.image.is_some(),
+                egui::Button::new(Msg::CalibUseOpen.tr(lang)),
+            )
+            .clicked()
+        {
+            self.win.calib_use_open();
+        }
+        if ui
+            .add_enabled(
+                self.win.calib.picture.is_some(),
+                egui::Button::new(Msg::CalibFind.tr(lang)),
+            )
+            .clicked()
+        {
+            self.win.calib_find();
+        }
+        self.fields(ui, Section::Calib);
+        let mut unchecked = self.win.cfg.calib_allow_unchecked;
+        if ui
+            .checkbox(&mut unchecked, Msg::CalibUnchecked.tr(lang))
+            .changed()
+        {
+            self.win.set_calib_unchecked(unchecked);
+        }
+        if ui
+            .add_enabled(
+                self.win.calib.found.is_some(),
+                egui::Button::new(Msg::CalibFit.tr(lang)),
+            )
+            .clicked()
+        {
+            self.win.calib_fit();
+        }
+        if ui
+            .add_enabled(
+                self.win.calib.result.is_some(),
+                egui::Button::new(Msg::CalibSave.tr(lang)),
+            )
+            .clicked()
+        {
+            self.open_dialog(Kind::SaveCalibration);
+        }
+        for line in self.win.calib_lines() {
+            ui.label(egui::RichText::new(line).color(DIM));
+        }
+    }
+
     fn align_section(&mut self, ui: &mut egui::Ui) {
         let lang = self.win.lang;
         Self::heading(ui, Msg::AlignTitle.tr(lang));
@@ -1047,6 +1111,7 @@ impl App {
                         self.diff_section(ui);
                         self.reference_section(ui);
                         self.train_section(ui);
+                        self.calib_section(ui);
                         self.align_section(ui);
                         self.batch_section(ui);
                         self.server_section(ui);
@@ -1372,6 +1437,8 @@ impl App {
                     Kind::Mask => self.win.open_mask(&path),
                     Kind::SaveMark => self.win.save_mark(&path),
                     Kind::LoadMark => self.win.load_mark(&path),
+                    Kind::SaveCard => self.win.calib_save_card(&path),
+                    Kind::SaveCalibration => self.win.calib_save(&path),
                 };
                 if !done {
                     // the window stays open so that another file or name can be tried
@@ -1411,6 +1478,8 @@ fn show_dialog(ctx: &egui::Context, d: &mut Dialog, lang: Lang) -> Option<Outcom
         Kind::Mask => Msg::OpenMaskTitle,
         Kind::SaveMark => Msg::SaveMark,
         Kind::LoadMark => Msg::LoadMark,
+        Kind::SaveCard => Msg::CalibCard,
+        Kind::SaveCalibration => Msg::CalibSave,
     };
     egui::Window::new(title.tr(lang))
         .open(&mut open)
