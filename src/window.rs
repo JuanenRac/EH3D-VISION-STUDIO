@@ -7,6 +7,7 @@
 //! here, in code that is tested; the file `gui.rs` (built with the `gui` feature) only draws this state and passes on what the person does.
 
 use crate::align::{fit, isocam_args, Transform};
+use crate::calibpanel::CalibPanel;
 use crate::config::Config;
 use crate::correlate::Match;
 use crate::diff::Diff;
@@ -61,6 +62,7 @@ pub enum Section {
     Diff,
     Edge,
     Train,
+    Calib,
 }
 
 /// A value of the configuration that the person can edit in the window.
@@ -555,6 +557,7 @@ fn field_text(cfg: &Config, key: &str) -> String {
         "edge_max_uncertainty_px" => cfg.edge_max_uncertainty_px.to_string(),
         "train_turn_max_deg" => cfg.train_turn_max_deg.to_string(),
         "train_min_score" => cfg.train_min_score.to_string(),
+        "calib_check_mm" => cfg.calib_check_mm.to_string(),
         _ => String::new(),
     }
 }
@@ -614,6 +617,8 @@ pub struct Window {
     pub alignment: Option<Alignment>,
     /// The training of a mark: the examples, the mark and where it was found.
     pub train: TrainPanel,
+    /// The calibration of the camera step by step: the picture, the corners and the fit.
+    pub calib: CalibPanel,
     pub viewport: Viewport,
     pub status: Status,
     /// The report of a folder that is being read in a thread, with the folder it is written in.
@@ -721,6 +726,7 @@ impl Window {
             ),
             ("train_turn_max_deg", Msg::TurnSearch, Section::Train),
             ("train_min_score", Msg::MarkMinScore, Section::Train),
+            ("calib_check_mm", Msg::CalibCheck, Section::Calib),
         ]
         .into_iter()
         .map(|(key, label, section)| FieldState {
@@ -761,6 +767,7 @@ impl Window {
             design_path: None,
             alignment: None,
             train: TrainPanel::default(),
+            calib: CalibPanel::default(),
             viewport: Viewport::default(),
             status: config_problem.map_or(Status::Ready, Status::ConfigProblem),
             batch_job: None,
@@ -784,6 +791,10 @@ impl Window {
         match valid {
             Ok(()) => {
                 self.cfg = trial;
+                if key == "calib_check_mm" {
+                    // a fit judged against another distance is not the fit of this one
+                    self.calib.result = None;
+                }
                 true
             }
             Err(_) => {
@@ -1435,7 +1446,7 @@ mod tests {
     fn a_new_window_waits_for_a_picture() {
         let w = window();
         assert_eq!(w.status, Status::Ready);
-        assert_eq!(w.fields.len(), 62);
+        assert_eq!(w.fields.len(), 63);
         assert_eq!(w.fields[0].text, "auto");
         assert_eq!(w.fields[1].text, "8");
         assert!(!w.light_marks());

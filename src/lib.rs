@@ -23,6 +23,7 @@ pub mod batch;
 pub mod board;
 pub mod boardaim;
 pub mod browse;
+pub mod calibpanel;
 pub mod capture;
 pub mod charuco;
 pub mod checks;

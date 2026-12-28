@@ -23,7 +23,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**正直さの確認 - 現在実際に動くもの：** Rust ライブラリとコマンドライン プログラム（`eh3d-vision`）で、コンピューター上で実行される 988 件のテストがあります：画像から丸い基準マークを見つけ、画素をミリメートルに変換し、基板を設計どおりの位置に合わせる回転と移動量を計算します。ウィンドウ（`--features gui` でビルドする `eh3d-vision-gui` プログラム）があり、画像を開き、マークを座標つきで表示し、スケールを設定し、グリッドからレンズの歪みを求め、設計と位置合わせして ISOCAM 用のオプションを書き出しますが、ウィンドウはまだ画面で確認していません。機械では試しておらず、実際のファイルの集まりでも確認していません。
+**正直さの確認 - 現在実際に動くもの：** Rust ライブラリとコマンドライン プログラム（`eh3d-vision`）で、コンピューター上で実行される 996 件のテストがあります：画像から丸い基準マークを見つけ、画素をミリメートルに変換し、基板を設計どおりの位置に合わせる回転と移動量を計算します。ウィンドウ（`--features gui` でビルドする `eh3d-vision-gui` プログラム）があり、画像を開き、マークを座標つきで表示し、スケールを設定し、グリッドからレンズの歪みを求め、設計と位置合わせして ISOCAM 用のオプションを書き出しますが、ウィンドウはまだ画面で確認していません。機械では試しておらず、実際のファイルの集まりでも確認していません。
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | バージョン | `0.2.4` |
 | 成熟度 | 機能する |
-| テスト | 988 |
+| テスト | 996 |
 | 技術スタック | Rust |
 | 実機での動作 | 未試験：ここにあるものは機械で動かしたことがありません |
 
@@ -52,7 +52,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|---|
 | コア | 🟡 | 画像から丸い基準マークを見つけ、画素をミリメートルに変換し、基板を設計どおりの位置に合わせる回転と移動量を計算します。コンピューター上で通常入力と破損入力でテスト済み。実際のファイルの集まりでは未確認。 |
 | コマンドライン | 🟡 | `eh3d-vision` はライブラリと同じ関数を実行して結果を表示します。エラーはメッセージと 0 以外の終了コードで返ります。 |
-| テスト | 🟡 | 988 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力に加え、ノイズ、誤った露出、無効または欠落したフレーム、マークに見えるほこり、途切れた画像ファイルを加え、再取得される基板上の模擬カメラを含みます。 |
+| テスト | 🟡 | 996 件のテストが通ります（`cargo test`）。通常ケース、境界ケース、破損入力に加え、ノイズ、誤った露出、無効または欠落したフレーム、マークに見えるほこり、途切れた画像ファイルを加え、再取得される基板上の模擬カメラを含みます。 |
 | セキュリティ | 🟡 | 安全な Rust のみ（`forbid(unsafe_code)`；unsafe はカメラのバックエンドを専用機能でビルドしたときの小さな部分だけ）。受け取ったファイルでパニックせず、不正な値は理由付きのエラーになります。独立したレビューはありません。 |
 | ウィンドウ | 🟠 | 作成済み（egui、`--features gui`、プログラム `eh3d-vision-gui`）：画像を開く／ドロップする、マークを座標つきで見る、大きさが既知のマークでスケールを設定する、グリッドからレンズの歪みを求める、CSV の設計と位置合わせする、ISOCAM 用オプションを書き出す。ロジックはテスト済みですが、まだ画面での確認はしていません。 |
 | ライブカメラ | 🟠 | カメラ層、校正ボード、基板の位置合わせは書かれ、模擬カメラと模擬ステージで試験済みです。Windows、V4L2、libcamera のバックエンドは骨組みで、実際のカメラ、レンズ、基板では何も動かしていません。 `find --camera` と `charuco guide` は `vision.cfg` のカメラを使います。機能 `nokhwa`（既定では無効）のバックエンドはコンパイルされていますが、カメラを開いたことは一度もありません。 |
@@ -130,15 +130,15 @@ EH3D-VISION-STUDIO は EH3D Fabrication Suite のプログラムの一つです�
 * **サーバーの模擬ステーション:** `eh3d-vision server detect fiducials|barcode|focus|blobs 画像 [--seed N] [--artifact]` は、サーバーの `vision` プラグイン（`POST /api/v1/work/jobs`、開始して終了まで読み取り）に、画像のサイズとハッシュとシードから作り出す結果を求めます。毎回同じで（`evidence: simulator`）、ジョブのビューに入るか、アーティファクトとして保管されます。`station::simulate` はメモリ上のサーバーが応答に使うプラグインの移植で、ジョブ・結果・アーティファクトの流れ全体をネットワークなしでここでテストします。実際のサーバーに対しては実行していません。
 * **ネットワーク上のサーバー検索（本物のスイッチ）:** `eh3d-vision server discover` は、ローカルネットワークで `_eh3d._tcp` に応答するサーバーの `ホスト:ポート` を一覧にします。`server_mdns` がオフ（既定）の間は何もしません。共有クライアントのリゾルバーを使うには `--features mdns` でビルドする必要があります（リリース版はそうなっています）。見つかるのは人が選ぶ候補で、ネットワーク上のどの機器でも応答できるため、自動では決して接続しません。
 * **1つの見本から学習するマーク、大きく回転した基板、安全なサーバー一覧：** `eh3d-vision train 画像 --rect X,Y,W,H --output ファイル` はマークの周りを切り出した長方形の平均をマークのファイルとして保存し（`--replace` がない限り既存のファイルには書き込みません）、`eh3d-vision locate --mark ファイル 画像` は相関で再び見つけます。必要なら一定の刻みで回転させ、位置・角度・スコアを返します（`vision.cfg` の `train_*` キー）。`eh3d-vision pair 設計.csv 測定.csv --any-turn` は基板の回転に関係なく、欠けたマークや余分なマークがあってもマークを設計と対応付け、二通りが同じくらい説明できる場合は拒否します（`pair_*` キー）。`discovery` はネットワークで応答したものを、形式の正しい少数のローカル候補にし（`find_server_*` キー）、`server discover` とウィンドウはその候補だけを一覧にします。コマンドは `vision.cfg` か `--lang` の言語で答え、`--json` で JSON を出し、終了コード 0（完了）、1（実行できなかった、または検証に合格しなかった：見本が一致しない、隣と区別できないマーク、マークが見つからない、対応付けできないマーク）、2（使い方の誤り）で終わります。すべて描いた画像とそれを描いた真値で試しています。`align --any-turn`（または `vision.cfg` の `pair_any_turn`、初期状態はオフ）を使うと、基板がどの角度に回転していてもマークを対応付けて位置合わせします。ウィンドウでは、画像上に描いた矩形からマークを学習し、保存して再び見つけられます。
-* **モーションJPEGフレームの読み取り、印刷する点のカード、画像の照明、テープの穴：** `eh3d-vision jpeg フレーム` はベースラインJPEGのフレームを `mjpeg_max_bytes` と `mjpeg_max_pixels` の範囲で明るさまで読み取ります。途切れたフレーム、あり得ない場所のマーカー、あり得ないテーブル、何十億画素ものサイズは、変わらないコード（`jpeg_truncated`、`jpeg_bad_marker`、`jpeg_bad_table`、`jpeg_bad_size`、`jpeg_unsupported`、`jpeg_bad_data`）で拒否され、パニックにはなりません。`eh3d-vision calib-card` は 100 % で印刷する丸い点のカードをミリメートル単位で描き、毎回同じで、ページに収まらなければ拒否します（`card_*` キー）。`eh3d-vision light-check 画像` は画像の照明が良好か（平均、白飛びの割合、ゾーン、傾き。`light_*` キー）と、良くない理由を示し、良くなければ終了コード 1 です。`eh3d-vision tape-locate 画像` は部品テープの穴、テープのピッチとの比較、ポケットを見つけます（`tape_*` キー）。すべて固定シードで描いた画像とフレームで試しており、カメラは使わず、カードは印刷せず、テープは撮影していません。
+* **モーションJPEGフレームの読み取り、印刷する点のカード、画像の照明、テープの穴：** `eh3d-vision jpeg フレーム` はベースラインまたはプログレッシブJPEGのフレームを `mjpeg_max_bytes` と `mjpeg_max_pixels` の範囲で明るさまで読み取ります。途切れたフレーム、あり得ない場所のマーカー、あり得ないテーブル、何十億画素ものサイズは、変わらないコード（`jpeg_truncated`、`jpeg_bad_marker`、`jpeg_bad_table`、`jpeg_bad_size`、`jpeg_unsupported`、`jpeg_bad_data`）で拒否され、パニックにはなりません。`eh3d-vision calib-card` は 100 % で印刷する丸い点のカードをミリメートル単位で描き、毎回同じで、ページに収まらなければ拒否します（`card_*` キー）。`eh3d-vision light-check 画像` は画像の照明が良好か（平均、白飛びの割合、ゾーン、傾き。`light_*` キー）と、良くない理由を示し、良くなければ終了コード 1 です。`eh3d-vision tape-locate 画像` は部品テープの穴、テープのピッチとの比較、ポケットを見つけます（`tape_*` キー）。すべて固定シードで描いた画像とフレームで試しており、カメラは使わず、カードは印刷せず、テープは撮影していません。
 * **サブピクセルのエッジと不確かさ:** `eh3d-vision edge 画像 --from X,Y --to X,Y` は、エッジをまたぐ線に沿って画像を読み（双一次、`edge_step_px` 間隔）、線の両端を 2 つの平坦部とみなして、プロファイルが両者の中間レベルを横切る位置を求め、線に沿った位置と画像内の位置、コントラスト、遷移の幅、不確かさ（1 標準偏差：平坦部のノイズに 8 ビットの丸めを加えたものを、交差点の傾きで割ったもの）を出します。不確かさが `edge_max_uncertainty_px` を超えると終了コードは 1 で、エッジのない線は `edge_flat` です。1 ピクセルより鋭いエッジは最大 0.05 px 傾くことがあります。
 * **ヒストグラムと自動しきい値:** `eh3d-vision histogram 画像 --bins N` は、グレーレベルを 8〜256 のグループにして、大津（マーク検索が使うもの）、isodata、三角形法の切れ目、大津の 2 グループが説明する分散の割合、黒と白のピクセルの割合、3 つの切れ目が一致するか（8 レベル以内）を出します。一致しない場合は、照明か `vision.cfg` の `threshold` を見直してください。
 * **許容マスクによる基準画像との照合:** `eh3d-vision refcheck 基準 画像 --tolerance マスク.pgm` は、同じサイズの 2 枚の画像を、許容差を場所ごとに変えて比較します。マスクの画素が 0 なら一般の `diff_threshold` のまま、1〜254 ならその分のグレーレベルだけ許容を増やし、255 は見ません。許容範囲外の画素、超えた量、領域の数（`diff_min_area`）と場所を出し、`--map ファイル.pgm` はそれを画像として書き出します。`diff_max_changed` を超えると終了コードは 1 です。
 * **レンズの残差（マークごと）:** `eh3d-vision lens 画像 --residuals` は、格子の各マークについて、補正前と補正後に本来の位置からどれだけずれているか、最も遠いマーク、中心からの距離の 3 つの帯、外側の帯と内側の帯の比を書き出します。比が 1 をはるかに超える場合、2 つの放射項ではそのレンズに足りない（またはターゲットが平らでない）ことを示します。
 * **ウィンドウの追加機能:** サイドパネルには、サーバーの設定（`eh3d-view` のスイート共通パネル：アドレス、トークン、機械、再試行、ネットワーク検索のスイッチ、ログインとセッション）、隅の接続状態、サーバー検索（スイッチがオンのときだけ、別スレッドで、選べる候補付き）、3 つの切れ目付きのヒストグラム、4 つの数値で決める線に沿ったエッジ、許容マスク付きの基準画像との照合、そして各パネルの見出しの下に畳まれたヘルプ行（8 言語）があります。ウィンドウはまだ画面で確認していません。
-* **`vision.cfg` のカメラとガイド付き校正：** `find --camera` は `capture_backend` のカメラで撮った画像を探索し、`camera list` と `camera grab --output FILE.pgm` はカメラの一覧表示と 1 枚の保存を行い、`charuco guide` は 8 言語で 5 段階の校正を案内します。`capture_backend = sim` では模擬カメラの前にボードが置かれ、ファイルには `evidence = simulator` と記録され、実カメラ用としては拒否されます。実カメラには機能 `nokhwa` を有効にしてビルドしたプログラムが必要です（既定では無効で、配布パッケージには含まれません）。`auto` が作り物の画像に切り替わることはありません。模擬カメラと画像フォルダでのみ試しています。
+* **`vision.cfg` のカメラとガイド付き校正：** `find --camera` は `capture_backend` のカメラで撮った画像を探索し、`camera list` と `camera grab --output FILE.pgm` はカメラの一覧表示と 1 枚の保存を行い、`charuco guide` は 8 言語で 5 段階の校正を案内します。`capture_backend = sim` では模擬カメラの前にボードが置かれ、ファイルには `evidence = simulator` と記録され、実カメラ用としては拒否されます。実カメラには機能 `nokhwa` を有効にしてビルドしたプログラムが必要です（既定では無効で、配布パッケージには含まれません）。`auto` が作り物の画像に切り替わることはありません。模擬カメラと画像フォルダでのみ試しています。ウィンドウでも同じ校正を手順どおりに行えます。印刷用ボードを保存し、カメラで撮影するか開いている画像を使い、コーナーを検出してフィットし、ファイルを保存します。
 * **固定シードのテスト：** `tests/fuzz.rs` は、時計を読まない生成器で、任意の大きさの画像、任意の位置の角、任意の大きさのパッド、任意の位置の正方形、壊れた設定ファイル、JSON、Base64、HTTP 応答を与えます。パニックしてはならず、出てくるものは意味を持たなければなりません。ウィンドウのパネルも同様にランダムな画像を通します。 `tests/fuzz_camera.rs` は、任意の画像の任意の線に沿ったエッジ、ヒストグラム、任意のマスクによる基準画像との照合、任意のマークの残差、そして切り詰め・改変・でたらめな内容にした規約の文書について、同じことを行います。
-* **トレイトの背後にあるライブカメラ（模擬カメラでのみ試験済み、`src/capture/`）：** カメラは名前と変わらないキー（`vendor:product:serial@port`）で一覧され、形式（YUYV、モーションJPEG、RGB、グレー）で開かれ、カウンタと元のバイト列付きのフレームを返します。13個のプロパティにはそれぞれ範囲があり、無い場合はカメラがそう答えます。USBバスの負荷（`capture_usb_mbps`）、黒・固着・欠落・途切れたフレーム、照明のちらつきを検出し、新しいフレームは秒数ではなく枚数で待ち、ログは関数に渡されます。模擬カメラはわざと故障します。Windows、V4L2、libcamera のバックエンドは機能 `mfoundation`、`v4l2`、`libcamera`（既定では無効）の背後にある骨組みで、実機では試していません。ベースライン形式のモーションJPEGフレームは輝度として読み取ります。機能 `nokhwa`（既定では無効）は `nokhwa` クレートでシステムのカメラを一覧して開きます。コンパイルしただけで実機では動かしておらず、カメラのプロパティはまだ提供しません。バックエンド `files` はフォルダ内の `.pgm` と `.png` の画像をカメラとして再生し、`simulator` と答えます（`capture_backend = files` とし、フォルダは `capture_folder` で指定します）。
+* **トレイトの背後にあるライブカメラ（模擬カメラでのみ試験済み、`src/capture/`）：** カメラは名前と変わらないキー（`vendor:product:serial@port`）で一覧され、形式（YUYV、モーションJPEG、RGB、グレー）で開かれ、カウンタと元のバイト列付きのフレームを返します。13個のプロパティにはそれぞれ範囲があり、無い場合はカメラがそう答えます。USBバスの負荷（`capture_usb_mbps`）、黒・固着・欠落・途切れたフレーム、照明のちらつきを検出し、新しいフレームは秒数ではなく枚数で待ち、ログは関数に渡されます。模擬カメラはわざと故障します。Windows、V4L2、libcamera のバックエンドは機能 `mfoundation`、`v4l2`、`libcamera`（既定では無効）の背後にある骨組みで、実機では試していません。ベースライン形式とプログレッシブ形式のモーションJPEGフレームは輝度として読み取ります。機能 `nokhwa`（既定では無効）は `nokhwa` クレートでシステムのカメラを一覧して開きます。コンパイルしただけで実機では動かしておらず、カメラのプロパティはまだ提供しません。バックエンド `files` はフォルダ内の `.pgm` と `.png` の画像をカメラとして再生し、`simulator` と答えます（`capture_backend = files` とし、フォルダは `capture_folder` で指定します）。
 * **番号付きマーカーの校正ボード（`src/charuco/`）：** `eh3d-vision charuco card` は白いマスにマーカーを持つチェス盤をミリメートル単位で描き、100 % で印刷できます。`eh3d-vision charuco calibrate IMAGE` はマーカーを読み、どの回転でも角を画素の小数精度で見つけ、画素からミリメートルへの変換を3通り（ホモグラフィ、アフィン、相似）で当てはめます。角に残る誤差が大きいとき（`calib_max_residual_px`）、方法ごとの角の位置が離れすぎるとき（`calib_max_method_gap`）、または1行の両端の外側の角の間を定規で測った距離（`calib_check_mm`）と合わないときは拒否されます。定規の値が無い場合は `calib_allow_unchecked` で許可しない限り使われません。唯一のオフセットは `camera_offset_x_mm`、`camera_offset_y_mm`、`camera_offset_deg` のもので、模擬フレームから作った校正は実際のカメラには使えません。
 * **見て、動かし、また見て基板を正しい位置に置く（`src/boardaim.rs`）：** 変わらない姿勢からフィデューシャルを見て、回転とずれを求め、ステージに逆向きの移動を指示します（1回あたり `align_max_step_mm` と `align_max_step_deg` を、合計で `align_max_total_mm` を超えません）。移動後に撮られたフレームを待ってからもう一度見て、基板が `align_tolerance_mm` と `align_tolerance_deg` の内側に入るまで続けます。何かおかしいときは最も安全な状態（通常のステップ、半分のステップ、保持、中止）の方向にしか進みません。誤差が増えるとステップを半分にし、さらに増えれば止め、マークが無い、黒や同じフレーム、上限到達、ステージの失敗でも移動を止めます。模擬ステージでのみ実行しています。
 
@@ -194,7 +194,7 @@ eh3d-vision pair DESIGN.csv MEASURED.csv [--any-turn] [--max-turn DEG] [--tolera
 eh3d-vision light-check IMAGE [--cells N] [--max-saturated F] [--max-uneven F] [--max-tilt F] [--format text|json|csv] [--output FILE] [--replace]   whether the light of a picture is good to measure from: its mean, the share burnt out, how much the zones differ and the tilt from one side to the other, and why not when it is not (light_* of vision.cfg); exit 1 when the light is not good
 eh3d-vision tape-locate IMAGE [--mm-per-px V] [--light] [--pitch-mm MM] [--hole-mm MM] [--format text|json] [--output FILE] [--replace]   the holes along the edge of a tape of parts, the pitch measured against the pitch of the tape, how far the holes lie from their line, the pockets and the one nearest to the centre of the picture, where a part would be picked (tape_* of vision.cfg); exit 1 when there are too few holes, one is missing or off the line, or the pitch or the size is not right
 eh3d-vision calib-card [--columns N] [--rows N] [--pitch-mm MM] [--lang CODE] [--output FILE.svg] [--replace]   the card of calibration of round dots (card_* of vision.cfg) as a drawing in millimetres to print at 100 %, with the larger dot at the top left and a bar to measure; a card that does not fit its page is refused, never drawn smaller
-eh3d-vision jpeg FRAME [--output FILE.pgm] [--replace] [--json]   the brightness of the picture of a baseline JPEG frame, read within the limits mjpeg_max_bytes and mjpeg_max_pixels; a frame that is cut or wrong is refused with a code that does not change (jpeg_truncated, jpeg_bad_marker, jpeg_bad_table, jpeg_bad_size, jpeg_unsupported, jpeg_bad_data)
+eh3d-vision jpeg FRAME [--output FILE.pgm] [--replace] [--json]   the brightness of the picture of a baseline or progressive JPEG frame, read within the limits mjpeg_max_bytes and mjpeg_max_pixels; a frame that is cut or wrong is refused with a code that does not change (jpeg_truncated, jpeg_bad_marker, jpeg_bad_table, jpeg_bad_size, jpeg_unsupported, jpeg_bad_data)
 eh3d-vision server health|config|discover|check|detect|send KIND ... [--address HOST:PORT] [--machine ID]   the EH3D server of the machine (server_address, server_token, server_machine and server_mdns of vision.cfg): health asks whether it answers, config reads the values of the configuration file that the server keeps for the machine (written as lines for vision.cfg with --output, never over a file without --replace), discover lists the servers that answer on the local network (only with server_mdns = on and a program built with the feature mdns; they are candidates for the person to choose, never connected to by themselves), check FILE tells whether a result follows the convention of the server (schema, kind, picture, findings, units, evidence), detect fiducials|barcode|focus|blobs IMAGE [--seed N] [--artifact] asks the simulated station of the server for a result about the picture (evidence simulator), send quality|offset|pads|diff|orientation|footprint|sharpmap|board takes the arguments of the command of that name and keeps its result as JSON on the server, and send fiducials|focus|blobs IMAGE [--evidence camera|picture|simulator] [--max-findings N] keeps the result in the convention of the server with its schema
 eh3d-vision-gui [IMAGE] [DESIGN.csv]   the window (a build with --features gui); on Windows it opens with no console
 ```
@@ -221,7 +221,7 @@ cargo run --release --features gui --bin eh3d-vision-gui -- --shot screen.png --
 
 ## 🧪 テスト
 
-テストは 988 件あります（`cargo test`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy`、`python -I tools/ci_validate.py` も実行します。
+テストは 996 件あります（`cargo test`、CI では Windows と Linux で実行）。通常ケース、境界ケース、破損入力を確認し、空のファイル、ゴミデータ、途中で切れたファイルでもパニックしません。CI は `cargo fmt --check`、警告をエラーにした `cargo clippy`、`python -I tools/ci_validate.py` も実行します。
 
 ## 🏗️ ビルドとリリース
 
@@ -243,6 +243,7 @@ cargo run --release --features gui --bin eh3d-vision-gui -- --shot screen.png --
 ```text
 EH3D-VISION-STUDIO/
 ├── src/
+│   ├── calibpanel.rs                            画面なしで動く、ウィンドウの手順式カメラ校正
 │   ├── lib.rs                                   ライブラリ：各コマンドが使うもの
 │   ├── main.rs                                  コマンドライン
 │   ├── gui_main.rs                              独立したプログラムとしてのウィンドウ（gui 機能）
@@ -304,6 +305,8 @@ EH3D-VISION-STUDIO/
 │   ├── viewport.rs                              画像の拡大縮小と移動（単純な数値）
 │   └── window.rs                                画面なしのウィンドウの状態：画像・マーク・スケール・レンズ・位置合わせ
 ├── tests/
+│   ├── calibpanel.rs                            模擬カメラを使ったウィンドウの手順式校正のテスト
+│   ├── progressive.rs                           テストの符号化器によるプログレッシブJPEGフレーム：読み戻し、切断、変更、順序違い
 │   ├── readme.rs                                READMEとrunスクリプトが約束する内容を実行するテスト
 │   ├── strict.rs                                コマンドラインのテスト：知らないオプションと語
 │   ├── read_limit.rs                            コマンドラインが読むファイルのサイズ上限のテスト

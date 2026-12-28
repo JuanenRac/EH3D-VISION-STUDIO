@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- **The calibration of the camera step by step in the window:** the side panel saves the board to print, takes a picture with the camera of `vision.cfg` (or uses the open one), finds the corners, fits with the settings of `vision.cfg` (`calib_check_mm` is typed there, `calib_allow_unchecked` is a box) and saves the file, in the eight languages. It does what `charuco card`, `charuco calibrate` and `charuco guide` do. Tried without a screen and with the simulated camera only; the window waits while the picture is taken.
+- **Progressive JPEG frames are read** (`eh3d-vision jpeg` and the camera path), with their refinement scans and restart intervals, up to 64 scans; a part of the brightness that never arrives is `jpeg_truncated` and a scan out of order is `jpeg_bad_data`. Arithmetic coding, 12 bits and four components are still refused. Tried on frames made by a coder of the tests only, never on frames of a camera.
+
 ## [0.2.4] - Camera from the command line and guided calibration (simulated camera only)
 
 **No macOS binaries in this release:** GitHub does not assign macOS machines at present. They come back when it does.

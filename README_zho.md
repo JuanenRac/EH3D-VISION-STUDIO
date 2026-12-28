@@ -23,7 +23,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**诚实检查 - 当前真正能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-vision`），有 988 个在电脑上运行的测试：在图像中找到圆形基准点，把像素转换为毫米，并计算使电路板回到设计位置所需的旋转和平移。有一个窗口（用 `--features gui` 构建，程序为 `eh3d-vision-gui`），可打开图像、显示带坐标的标记、设定比例、用网格拟合镜头畸变、与设计对齐并导出 ISOCAM 选项，但窗口尚未在屏幕上看过；没有在机器上试过，也没有用大量真实文件验证过。
+**诚实检查 - 当前真正能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-vision`），有 996 个在电脑上运行的测试：在图像中找到圆形基准点，把像素转换为毫米，并计算使电路板回到设计位置所需的旋转和平移。有一个窗口（用 `--features gui` 构建，程序为 `eh3d-vision-gui`），可打开图像、显示带坐标的标记、设定比例、用网格拟合镜头畸变、与设计对齐并导出 ISOCAM 选项，但窗口尚未在屏幕上看过；没有在机器上试过，也没有用大量真实文件验证过。
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | 版本 | `0.2.4` |
 | 成熟度 | 可用 |
-| 测试 | 988 |
+| 测试 | 996 |
 | 技术栈 | Rust |
 | 真实硬件 | 未试过：这里的任何内容都没有在机器上运行过 |
 
@@ -52,7 +52,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|---|
 | 核心 | 🟡 | 在图像中找到圆形基准点，把像素转换为毫米，并计算使电路板回到设计位置所需的旋转和平移；已在电脑上用正常和损坏的输入测试，未用大量真实文件验证。 |
 | 命令行 | 🟡 | `eh3d-vision` 运行与库相同的函数并打印结果；每个错误都以消息和非零退出码返回。 |
-| 测试 | 🟡 | 988 个测试通过（`cargo test`），包含正常情况、边界情况和损坏的输入，以及位于电路板上方的模拟相机：它会加入噪声、曝光错误、失效或缺失的画面、看起来像标记的灰尘或被截断的图像文件，并会被再次请求。 |
+| 测试 | 🟡 | 996 个测试通过（`cargo test`），包含正常情况、边界情况和损坏的输入，以及位于电路板上方的模拟相机：它会加入噪声、曝光错误、失效或缺失的画面、看起来像标记的灰尘或被截断的图像文件，并会被再次请求。 |
 | 安全 | 🟡 | 纯安全 Rust（`forbid(unsafe_code)`；只有用各自特性构建的相机后端有一小段 unsafe）：处理收到的文件时不会 panic，错误的值会返回带原因的错误；没有独立审查。 |
 | 窗口 | 🟠 | 已编写（egui，`--features gui`，程序 `eh3d-vision-gui`）：打开或拖入图像，查看带坐标的标记，用已知大小的标记设定比例，用网格拟合镜头畸变，与 CSV 设计对齐并导出 ISOCAM 选项；其逻辑已测试，但尚未在屏幕上看过。 |
 | 实时相机 | 🟠 | 相机层、标定板和电路板对位已编写，并在模拟相机和模拟工作台上测试；Windows、V4L2 和 libcamera 的后端只是骨架，没有在真实的相机、镜头或电路板上运行过。 `find --camera` 和 `charuco guide` 使用 `vision.cfg` 中的相机；`nokhwa` 特性（默认关闭）的后端能够编译，但从未打开过任何相机。 |
@@ -130,15 +130,15 @@ EH3D-VISION-STUDIO 是 EH3D Fabrication Suite 的一个程序。它以库和命�
 * **服务器的模拟工位：** `eh3d-vision server detect fiducials|barcode|focus|blobs 图像 [--seed N] [--artifact]` 向服务器的 `vision` 插件（`POST /api/v1/work/jobs`，启动并读取直到结束）索取它根据图像的尺寸、哈希和种子编造的结果，每次都相同（`evidence: simulator`），放在作业的视图中或保存为制品。`station::simulate` 是内存中的服务器所用插件的移植，所以作业、结果和制品的整条链路在这里无需网络即可测试；尚未对真实服务器运行过。
 * **在网络中查找服务器，作为真正的开关：** `eh3d-vision server discover` 列出本地网络中响应 `_eh3d._tcp` 的服务器的 `主机:端口`。`server_mdns` 关闭（默认）时它什么也不做，程序必须用 `--features mdns` 构建（发布版就是）才有共享客户端的解析器。找到的只是供人选择的候选项，绝不自动连接，因为网络中的任何设备都可以应答。
 * **由一个示例训练的标记、旋转很大的电路板和安全的服务器列表：** `eh3d-vision train 图像 --rect X,Y,W,H --output 文件` 把围绕一个标记裁剪的矩形的平均值保存为标记文件（除非用 `--replace`，否则绝不写入已存在的文件），`eh3d-vision locate --mark 文件 图像` 通过相关性再次找到它，需要时逐步旋转，给出位置、角度和得分（`vision.cfg` 的 `train_*` 键）；`eh3d-vision pair 设计.csv 测得.csv --any-turn` 无论电路板旋转多少，也无论缺少或多出标记，都把标记与设计配对，并拒绝两种方式解释得同样好的情况（`pair_*` 键）；`discovery` 把网络上的应答变成少量格式正确的本地候选（`find_server_*` 键），`server discover` 和窗口只列出这些候选。命令用 `vision.cfg` 或 `--lang` 的语言回答，用 `--json` 给出 JSON，并以退出码 0（完成）、1（无法执行，或检查未通过：示例不一致、与邻居无法区分的标记、找不到标记、无法配对的标记）或 2（用法错误）结束。所有这些都用绘制的图像和绘制它们的真值来试验；使用 `align --any-turn`（或 `vision.cfg` 中的 `pair_any_turn`，默认关闭）时，无论电路板旋转多少都能配对标记并完成对位；窗口可以用在图像上画出的矩形训练标记、保存标记并再次找到它。
-* **运动 JPEG 帧读取器、可打印的圆点卡片、图像的光照和料带的孔：** `eh3d-vision jpeg 帧` 在 `mjpeg_max_bytes` 和 `mjpeg_max_pixels` 的限制内把基线 JPEG 帧读到亮度；被截断的帧、出现在不可能位置的标记、不可能的表或数十亿像素的尺寸，都会以不变的代码拒绝（`jpeg_truncated`、`jpeg_bad_marker`、`jpeg_bad_table`、`jpeg_bad_size`、`jpeg_unsupported`、`jpeg_bad_data`），绝不会崩溃；`eh3d-vision calib-card` 以毫米为单位画出按 100 % 打印的圆点卡片，每次都相同，放不进页面则被拒绝（`card_*` 键）；`eh3d-vision light-check 图像` 说明图像的光照是否良好（平均值、过曝比例、分区、倾斜；`light_*` 键）以及不好的原因，不好时退出码为 1；`eh3d-vision tape-locate 图像` 找出元件料带的孔、与料带间距的比较和料穴（`tape_*` 键）。所有这些都用固定种子绘制的图像和帧来试验：没有使用相机，没有打印卡片，也没有拍摄料带。
+* **运动 JPEG 帧读取器、可打印的圆点卡片、图像的光照和料带的孔：** `eh3d-vision jpeg 帧` 在 `mjpeg_max_bytes` 和 `mjpeg_max_pixels` 的限制内把基线或渐进式 JPEG 帧读到亮度；被截断的帧、出现在不可能位置的标记、不可能的表或数十亿像素的尺寸，都会以不变的代码拒绝（`jpeg_truncated`、`jpeg_bad_marker`、`jpeg_bad_table`、`jpeg_bad_size`、`jpeg_unsupported`、`jpeg_bad_data`），绝不会崩溃；`eh3d-vision calib-card` 以毫米为单位画出按 100 % 打印的圆点卡片，每次都相同，放不进页面则被拒绝（`card_*` 键）；`eh3d-vision light-check 图像` 说明图像的光照是否良好（平均值、过曝比例、分区、倾斜；`light_*` 键）以及不好的原因，不好时退出码为 1；`eh3d-vision tape-locate 图像` 找出元件料带的孔、与料带间距的比较和料穴（`tape_*` 键）。所有这些都用固定种子绘制的图像和帧来试验：没有使用相机，没有打印卡片，也没有拍摄料带。
 * **亚像素边缘及其不确定度：** `eh3d-vision edge 图像 --from X,Y --to X,Y` 沿着横跨边缘的一条线读取图像（双线性，间隔 `edge_step_px`），把线的两端当作两侧的平坦区域，找出轮廓穿过两者中间电平的位置，给出沿线的位置和图像中的位置、对比度、过渡宽度和不确定度（一个标准差：平坦区域的噪声加上 8 位舍入，再除以穿越处的斜率）。不确定度高于 `edge_max_uncertainty_px` 时退出码为 1；没有边缘的线是 `edge_flat`。比一个像素更锐利的边缘可能偏移最多 0.05 px。
 * **直方图与自动阈值：** `eh3d-vision histogram 图像 --bins N` 把灰度级分成 8 到 256 组，并给出 Otsu（标记搜索所用）、isodata 和三角形法的分割点、Otsu 两组解释的方差比例、黑色与白色像素的比例，以及三个分割点是否一致（相差在 8 级以内）；不一致时，应检查照明或 `vision.cfg` 中的 `threshold`。
 * **通过容差掩码与参考图像比较：** `eh3d-vision refcheck 参考 图像 --tolerance 掩码.pgm` 比较两张同样大小的图像，允许的差异可以因位置而异：掩码像素为 0 时沿用通用的 `diff_threshold`，1 到 254 表示多允许那么多灰度级，255 表示不检查。它给出超出容差的像素、超出多少、分成多少个区域（`diff_min_area`）以及位置；`--map 文件.pgm` 把它们写成图像，超过 `diff_max_changed` 时退出码为 1。
 * **镜头残差，逐个标记：** `eh3d-vision lens 图像 --residuals` 为网格的每个标记写出校正前后它偏离应有位置的距离、偏离最远的标记、离中心距离的三个区带，以及外带与内带之比：比值远大于 1 说明两个径向项不足以描述该镜头（或靶标不平）。
 * **窗口中的更多功能：** 侧面板有服务器设置（来自 `eh3d-view` 的套件通用面板：地址、令牌、机器、重试、网络搜索开关、登录与会话）、角落里的连接状态、服务器搜索（仅在开关打开时，在线程中进行，给出可选候选项）、带三个分割点的直方图、由四个数字确定的线上的边缘、带容差掩码的参考比较，以及面板标题下折叠的帮助行（八种语言）。窗口尚未在屏幕上看过。
-* **`vision.cfg` 中的相机与引导式标定：** `find --camera` 在由 `capture_backend` 的相机拍摄的画面中查找，`camera list` 和 `camera grab --output FILE.pgm` 列出相机并保存一张画面，`charuco guide` 用八种语言分五步引导标定。使用 `capture_backend = sim` 时，标定板放在模拟相机前，文件记录 `evidence = simulator`，不能用于真实相机。真实相机需要启用 `nokhwa` 特性构建的程序（默认关闭，发布的软件包中不含）；`auto` 绝不会改用虚构的画面。仅用模拟相机和图片文件夹试验过。
+* **`vision.cfg` 中的相机与引导式标定：** `find --camera` 在由 `capture_backend` 的相机拍摄的画面中查找，`camera list` 和 `camera grab --output FILE.pgm` 列出相机并保存一张画面，`charuco guide` 用八种语言分五步引导标定。使用 `capture_backend = sim` 时，标定板放在模拟相机前，文件记录 `evidence = simulator`，不能用于真实相机。真实相机需要启用 `nokhwa` 特性构建的程序（默认关闭，发布的软件包中不含）；`auto` 绝不会改用虚构的画面。仅用模拟相机和图片文件夹试验过。窗口中也可以分步完成同样的标定：保存用于打印的标定板，用相机拍摄或使用已打开的图像，查找角点、拟合并保存文件。
 * **固定种子的测试：** `tests/fuzz.rs` 用一个不读取时钟的生成器输入任意大小的图像、任意位置的角点、任意大小的焊盘、任意位置的方块，以及损坏的配置文件、JSON、Base64 和 HTTP 应答；任何情况下都不能崩溃，输出必须合理，窗口的面板同样会处理随机图像。 `tests/fuzz_camera.rs` 对任意图像任意直线上的边缘、直方图、通过任意掩码与参考图像的比较、任意标记的残差，以及被截断、被改动或塞满乱码的约定文档做同样的事。
-* **trait 之后的实时相机，仅在模拟相机上试过（`src/capture/`）：** 相机按名称和不变的键（`vendor:product:serial@port`）列出，以某种格式（YUYV、运动 JPEG、RGB、灰度）打开，给出带计数器和原始字节的画面；13 个属性各有范围，没有的属性相机会明说。程序会发现 USB 总线的负载（`capture_usb_mbps`）、黑色、重复、丢失和被截断的画面以及灯光闪烁，按张数而不是按秒等待新画面，日志交给一个函数。模拟相机会故意出故障；Windows、V4L2 和 libcamera 的后端只是骨架，放在特性 `mfoundation`、`v4l2` 和 `libcamera` 之后（默认关闭），没有在真实相机上运行过；基线类型的运动 JPEG 画面会被读取为亮度。特性 `nokhwa`（默认关闭）通过 `nokhwa` 库列出并打开系统的相机；它只被编译过，从未在相机上运行过，也还不提供任何相机属性。后端 `files` 把文件夹中的 `.pgm` 和 `.png` 图片当作相机来回放，并声明为 `simulator`（`capture_backend = files`，文件夹写在 `capture_folder` 中）。
+* **trait 之后的实时相机，仅在模拟相机上试过（`src/capture/`）：** 相机按名称和不变的键（`vendor:product:serial@port`）列出，以某种格式（YUYV、运动 JPEG、RGB、灰度）打开，给出带计数器和原始字节的画面；13 个属性各有范围，没有的属性相机会明说。程序会发现 USB 总线的负载（`capture_usb_mbps`）、黑色、重复、丢失和被截断的画面以及灯光闪烁，按张数而不是按秒等待新画面，日志交给一个函数。模拟相机会故意出故障；Windows、V4L2 和 libcamera 的后端只是骨架，放在特性 `mfoundation`、`v4l2` 和 `libcamera` 之后（默认关闭），没有在真实相机上运行过；基线和渐进式类型的运动 JPEG 画面会被读取为亮度。特性 `nokhwa`（默认关闭）通过 `nokhwa` 库列出并打开系统的相机；它只被编译过，从未在相机上运行过，也还不提供任何相机属性。后端 `files` 把文件夹中的 `.pgm` 和 `.png` 图片当作相机来回放，并声明为 `simulator`（`capture_backend = files`，文件夹写在 `capture_folder` 中）。
 * **带编号标记的标定板（`src/charuco/`）：** `eh3d-vision charuco card` 画出白格里带标记的棋盘，以毫米为单位，按 100 % 打印；`eh3d-vision charuco calibrate IMAGE` 读取标记，在任意旋转下把角点找到亚像素精度，并用三种方式（单应、仿射、相似）拟合像素到毫米的映射。角点残差过大（`calib_max_residual_px`）、各方法给出的角点位置相差过大（`calib_max_method_gap`）或与用尺量出的一行两端外侧角点间距离不符（`calib_check_mm`）时会被拒绝；没有量过距离时，除非 `calib_allow_unchecked` 允许，否则不使用。唯一的偏移是 `camera_offset_x_mm`、`camera_offset_y_mm` 和 `camera_offset_deg`，用模拟画面做的标定不能用于真实相机。
 * **看、动、再看，把电路板放回位置（`src/boardaim.rs`）：** 从不变的位姿观察基准点，算出旋转和平移，让工作台把板子往反方向移动（每次不超过 `align_max_step_mm` 和 `align_max_step_deg`，总共不超过 `align_max_total_mm`）；等到移动之后拍的画面再看一次，直到板子落在 `align_tolerance_mm` 和 `align_tolerance_deg` 之内。出问题时只会朝最安全的状态走（整步、半步、保持、中止）：误差变大就把步长减半，再变大就停下，找不到标记、画面发黑或重复、达到限制或工作台出错都会停止移动。只在模拟工作台上运行过。
 
@@ -194,7 +194,7 @@ eh3d-vision pair DESIGN.csv MEASURED.csv [--any-turn] [--max-turn DEG] [--tolera
 eh3d-vision light-check IMAGE [--cells N] [--max-saturated F] [--max-uneven F] [--max-tilt F] [--format text|json|csv] [--output FILE] [--replace]   whether the light of a picture is good to measure from: its mean, the share burnt out, how much the zones differ and the tilt from one side to the other, and why not when it is not (light_* of vision.cfg); exit 1 when the light is not good
 eh3d-vision tape-locate IMAGE [--mm-per-px V] [--light] [--pitch-mm MM] [--hole-mm MM] [--format text|json] [--output FILE] [--replace]   the holes along the edge of a tape of parts, the pitch measured against the pitch of the tape, how far the holes lie from their line, the pockets and the one nearest to the centre of the picture, where a part would be picked (tape_* of vision.cfg); exit 1 when there are too few holes, one is missing or off the line, or the pitch or the size is not right
 eh3d-vision calib-card [--columns N] [--rows N] [--pitch-mm MM] [--lang CODE] [--output FILE.svg] [--replace]   the card of calibration of round dots (card_* of vision.cfg) as a drawing in millimetres to print at 100 %, with the larger dot at the top left and a bar to measure; a card that does not fit its page is refused, never drawn smaller
-eh3d-vision jpeg FRAME [--output FILE.pgm] [--replace] [--json]   the brightness of the picture of a baseline JPEG frame, read within the limits mjpeg_max_bytes and mjpeg_max_pixels; a frame that is cut or wrong is refused with a code that does not change (jpeg_truncated, jpeg_bad_marker, jpeg_bad_table, jpeg_bad_size, jpeg_unsupported, jpeg_bad_data)
+eh3d-vision jpeg FRAME [--output FILE.pgm] [--replace] [--json]   the brightness of the picture of a baseline or progressive JPEG frame, read within the limits mjpeg_max_bytes and mjpeg_max_pixels; a frame that is cut or wrong is refused with a code that does not change (jpeg_truncated, jpeg_bad_marker, jpeg_bad_table, jpeg_bad_size, jpeg_unsupported, jpeg_bad_data)
 eh3d-vision server health|config|discover|check|detect|send KIND ... [--address HOST:PORT] [--machine ID]   the EH3D server of the machine (server_address, server_token, server_machine and server_mdns of vision.cfg): health asks whether it answers, config reads the values of the configuration file that the server keeps for the machine (written as lines for vision.cfg with --output, never over a file without --replace), discover lists the servers that answer on the local network (only with server_mdns = on and a program built with the feature mdns; they are candidates for the person to choose, never connected to by themselves), check FILE tells whether a result follows the convention of the server (schema, kind, picture, findings, units, evidence), detect fiducials|barcode|focus|blobs IMAGE [--seed N] [--artifact] asks the simulated station of the server for a result about the picture (evidence simulator), send quality|offset|pads|diff|orientation|footprint|sharpmap|board takes the arguments of the command of that name and keeps its result as JSON on the server, and send fiducials|focus|blobs IMAGE [--evidence camera|picture|simulator] [--max-findings N] keeps the result in the convention of the server with its schema
 eh3d-vision-gui [IMAGE] [DESIGN.csv]   the window (a build with --features gui); on Windows it opens with no console
 ```
@@ -221,7 +221,7 @@ cargo run --release --features gui --bin eh3d-vision-gui -- --shot screen.png --
 
 ## 🧪 测试
 
-测试套件有 988 个测试（`cargo test`，CI 在 Windows 和 Linux 上运行）。它们检查正常情况、边界情况和损坏的输入：空文件、乱码和被截断的文件绝不会 panic。CI 还运行 `cargo fmt --check`、把警告当作错误的 `cargo clippy` 以及 `python -I tools/ci_validate.py`。
+测试套件有 996 个测试（`cargo test`，CI 在 Windows 和 Linux 上运行）。它们检查正常情况、边界情况和损坏的输入：空文件、乱码和被截断的文件绝不会 panic。CI 还运行 `cargo fmt --check`、把警告当作错误的 `cargo clippy` 以及 `python -I tools/ci_validate.py`。
 
 ## 🏗️ 构建与发布
 
@@ -243,6 +243,7 @@ cargo run --release --features gui --bin eh3d-vision-gui -- --shot screen.png --
 ```text
 EH3D-VISION-STUDIO/
 ├── src/
+│   ├── calibpanel.rs                            窗口中分步相机标定，无需屏幕即可运行
 │   ├── lib.rs                                   库：每个命令所使用的部分
 │   ├── main.rs                                  命令行
 │   ├── gui_main.rs                              作为独立程序的窗口（gui 特性）
@@ -304,6 +305,8 @@ EH3D-VISION-STUDIO/
 │   ├── viewport.rs                              图像的缩放和平移（纯数值）
 │   └── window.rs                                无需屏幕的窗口状态：图像、标记、比例、镜头和对齐
 ├── tests/
+│   ├── calibpanel.rs                            使用模拟相机对窗口分步标定的测试
+│   ├── progressive.rs                           测试编码器生成的渐进式 JPEG 帧：回读、截断、改动和乱序
 │   ├── readme.rs                                运行 README 和 run 脚本所承诺内容的测试
 │   ├── strict.rs                                命令行测试：它不认识的选项和词
 │   ├── read_limit.rs                            命令行所读文件的大小上限测试

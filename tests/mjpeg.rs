@@ -492,7 +492,7 @@ fn a_frame_over_the_limit_of_bytes_and_a_kind_that_is_not_read_are_refused() {
     progressive[sof + 1] = 0xC2;
     assert!(decode(&progressive, &JpegSettings::default())
         .unwrap_err()
-        .starts_with(UNSUPPORTED));
+        .starts_with(BAD_DATA));
     let mut twelve = good.clone();
     twelve[sof + 4] = 12;
     assert!(decode(&twelve, &JpegSettings::default())
