@@ -6,7 +6,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
-- **The shared library is pinned again:** the workflows build against EH3D-COMMON v0.5.5, and the check of the third-party notices uses the tool of the same version.
+- **The shared library is pinned again:** the workflows build against EH3D-COMMON v0.5.6, and the check of the third-party notices uses the tool of the same version.
 
 ### Added
 
