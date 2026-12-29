@@ -23,7 +23,7 @@ permissions:
 
 env:
   # The tag or full commit of each sibling repository this one is built against (name=tag, separated by spaces); a sibling that is not listed is taken at main.
-  SIBLING_REFS: "EH3D-COMMON=v0.5.3"
+  SIBLING_REFS: "EH3D-COMMON=v0.5.6"
 
 jobs:
   rust:
@@ -126,7 +126,7 @@ jobs:
           # a clone or a fetch that fails on the network is tried again, three times
           git() { local n=1; until command git "$@"; do [ "$n" -ge 3 ] && return 1; sleep $((n * 5)); n=$((n + 1)); done; }
           git init -q "$RUNNER_TEMP/notices"
-          git -C "$RUNNER_TEMP/notices" fetch -q --depth 1 https://github.com/JuanenRac/EH3D-COMMON.git ea71ffba79e0b9f37b1d6c80e992df662332eb8a
+          git -C "$RUNNER_TEMP/notices" fetch -q --depth 1 https://github.com/JuanenRac/EH3D-COMMON.git 94a7f0164e050303795941e511d9b27dd53b171c
           git -C "$RUNNER_TEMP/notices" checkout -q FETCH_HEAD
           python3 -I "$RUNNER_TEMP/notices/tools/third_party_notices.py" --output docs/THIRD_PARTY_NOTICES --check
       - name: Folders the tests left in the temporary folder
