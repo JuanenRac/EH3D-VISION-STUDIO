@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- **The shared library is pinned again:** the workflows build against EH3D-COMMON v0.5.5, and the check of the third-party notices uses the tool of the same version.
+
 ### Added
 
 - **The calibration of the camera step by step in the window:** the side panel saves the board to print, takes a picture with the camera of `vision.cfg` (or uses the open one), finds the corners, fits with the settings of `vision.cfg` (`calib_check_mm` is typed there, `calib_allow_unchecked` is a box) and saves the file, in the eight languages. It does what `charuco card`, `charuco calibrate` and `charuco guide` do. Tried without a screen and with the simulated camera only; the window waits while the picture is taken.
