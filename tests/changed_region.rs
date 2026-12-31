@@ -54,7 +54,7 @@ fn a_missing_part_of_40_by_40_pixels_is_not_the_same_board() {
     let without = board(&dir, "without.pgm", 0);
     for command in ["diff", "refcheck"] {
         let o = run(&dir, &[command, &with, &without]);
-        assert_eq!(o.status.code(), Some(1), "{command}: {}", err(&o));
+        assert_eq!(o.status.code(), Some(2), "{command}: {}", err(&o));
         assert!(err(&o).contains("1600"), "{command}: {}", err(&o));
     }
 }
@@ -78,7 +78,7 @@ fn the_side_is_set_on_the_command_line_and_in_the_configuration_file() {
     let without = board(&dir, "without.pgm", 0);
     for command in ["diff", "refcheck"] {
         let o = run(&dir, &[command, &small, &without, "--fail-region", "20"]);
-        assert_eq!(o.status.code(), Some(1), "{command}: {}", err(&o));
+        assert_eq!(o.status.code(), Some(2), "{command}: {}", err(&o));
         // 0 switches the rule off
         let o = run(&dir, &[command, &large, &without, "--fail-region", "0"]);
         assert!(o.status.success(), "{command}: {}", err(&o));
@@ -87,5 +87,5 @@ fn the_side_is_set_on_the_command_line_and_in_the_configuration_file() {
     let o = run(&dir, &["refcheck", &large, &without]);
     assert!(o.status.success(), "{}", err(&o));
     let o = run(&dir, &["refcheck", &large, &without, "--fail-region", "40"]);
-    assert_eq!(o.status.code(), Some(1), "{}", err(&o));
+    assert_eq!(o.status.code(), Some(2), "{}", err(&o));
 }

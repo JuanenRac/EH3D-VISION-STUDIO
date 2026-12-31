@@ -89,7 +89,7 @@ fn the_edge_is_found_to_a_fraction_of_a_pixel_and_written_as_csv_and_json() {
     );
     assert!(o.status.success());
     assert!(out(&o).contains("\"format\": \"eh3d-vision-edge\""));
-    // a limit that nothing can meet: the result is written and the exit code is 1
+    // a limit that nothing can meet: the result is written and the exit code is 2
     let o = run(
         &dir,
         &[
@@ -103,7 +103,7 @@ fn the_edge_is_found_to_a_fraction_of_a_pixel_and_written_as_csv_and_json() {
             "0.0001",
         ],
     );
-    assert_eq!(o.status.code(), Some(1));
+    assert_eq!(o.status.code(), Some(2));
     assert!(out(&o).contains("unsure"));
     assert!(err(&o).contains("not sure enough"));
 }
@@ -202,14 +202,14 @@ fn a_picture_is_checked_against_a_reference_through_a_mask_of_tolerance() {
     let o = run(&dir, &["refcheck", &reference, &same]);
     assert!(o.status.success(), "{}", err(&o));
     assert!(out(&o).trim_end().ends_with("same"));
-    // the change is outside the tolerance: exit 1, written, and the map says where
+    // the change is outside the tolerance: exit 2, written, and the map says where
     let o = run(
         &dir,
         &[
             "refcheck", &reference, &changed, "--map", "map.pgm", "--format", "json",
         ],
     );
-    assert_eq!(o.status.code(), Some(1));
+    assert_eq!(o.status.code(), Some(2));
     let json = out(&o);
     assert!(json.contains("\"outside_px\": 64"), "{json}");
     assert!(
@@ -356,7 +356,7 @@ fn a_result_of_the_convention_is_checked_from_a_file() {
     );
     fs::write(dir.join("bad.json"), good.replace("\"px\"", "\"mm\"")).unwrap();
     let o = run(&dir, &["server", "check", "bad.json"]);
-    assert_eq!(o.status.code(), Some(1));
+    assert_eq!(o.status.code(), Some(2));
     assert!(err(&o).contains("units"), "{}", err(&o));
     for name in ["missing.json", ""] {
         let o = run(&dir, &["server", "check", name]);

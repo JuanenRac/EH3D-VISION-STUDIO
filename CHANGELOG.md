@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Before updating
+
+- **A check that was not passed ends with the exit code 2** (it was 1). A script that tests for 1 to tell a refused board or part must test for 2. This covers every verdict: a part that fails, a poor picture, pictures that differ, a fit or a pairing that is refused, a mark that is not found, a light or a tape that is not good and a result that is refused after it was sent to the server. A command that could not be carried out (a file that cannot be read or written, a limit passed, a calibration that is refused) still ends with 1, and a wrong use still ends with 2.
+- **Finding nothing is a check that was not passed:** `find`, `rings`, `squares`, `crosses` and `correlate` with no result, and `batch` with no mark in any picture of the folder, end with 2 (they ended with 0). The output and the report are written as before.
+
 ### Fixed
 
 - **A measurement says that it does not correct the lens:** with `lens_k1` or `lens_k2` set, only `find --undistort` applied them. `measure`, `inspect`, `offset`, `calibrate`, `pads` and `footprint` now print a warning that the picture is measured as it is.
@@ -13,7 +18,7 @@ All notable changes to this project are documented here.
 
 ### Changed
 
-- **`diff` and `refcheck` fail on one changed region of 40 by 40 pixels** (a change that scripts will notice): a single region of changes with as many pixels as a square of side `diff_fail_region_px` (40, that is 1600 pixels) ends with 1 even when its share of the picture is below `diff_max_changed`, so a small part that is missing is not counted as the same board. The side is set in `vision.cfg`, with `--fail-region PX` or in the window; 0 switches the rule off. Tried on drawn pictures only.
+- **`diff` and `refcheck` fail on one changed region of 40 by 40 pixels** (a change that scripts will notice): a single region of changes with as many pixels as a square of side `diff_fail_region_px` (40, that is 1600 pixels) ends with 2 even when its share of the picture is below `diff_max_changed`, so a small part that is missing is not counted as the same board. The side is set in `vision.cfg`, with `--fail-region PX` or in the window; 0 switches the rule off. Tried on drawn pictures only.
 
 ## [0.2.5] - Guided camera calibration and honest verdicts (simulated camera only)
 

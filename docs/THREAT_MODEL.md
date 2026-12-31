@@ -6,7 +6,7 @@ The program looks at a picture and reports where things are in it; it moves noth
 
 ## What is protected
 
-* The people and the machines that use a result: a mark that is not there, a fit that does not hold, a part judged right on a picture that was not looked at must not come out as a clean answer. A check that was not passed says so in its exit code (1).
+* The people and the machines that use a result: a mark that is not there, a fit that does not hold, a part judged right on a picture that was not looked at must not come out as a clean answer. A check that was not passed says so in its exit code (2).
 * The files of the person: a result or a straightened picture is written to a new file and never over the original; a file that is replaced is replaced whole.
 * The memory and the time of the computer: a hostile picture, frame, table or answer on the network must not make the program allocate or work without end.
 * The page that carries a report: what a file says is escaped before it is put into the HTML.
@@ -33,7 +33,7 @@ The program looks at a picture and reports where things are in it; it moves noth
 
 ## Controls that stand
 
-* Fail loud: every refusal carries a code that does not change, and a check that was not passed ends with exit code 1.
+* Fail loud: every refusal carries a code that does not change, and a check that was not passed ends with exit code 2.
 * Every limit above is a constant or a key of the configuration with a range; the optional parts that reach outside the computer (the camera backends, the search on the network, the link to the server) are off by default and behind a feature or a setting.
 * Damaged and random input with a fixed seed: frames of motion JPEG (`tests/mjpeg.rs`), damaged pictures and tables (`tests/fuzz.rs`), the live camera, the readers of frame formats, the calibration file and the alignment of a board (`tests/fuzz_capture.rs`, `tests/fuzz_camera.rs`), the check of the light, the search for the holes of a tape and the card of calibration (`tests/lightfuzz.rs`); the size limit in `tests/read_limit.rs`; the answers of a hostile network, with a flood and hostile text, in `tests/discovery.rs`.
 

@@ -86,7 +86,7 @@ use eh3d_vision_studio::sharpmap::{
 use eh3d_vision_studio::shots::{plan as shots_plan, to_csv as shots_csv};
 use eh3d_vision_studio::sim::to_pgm;
 use eh3d_vision_studio::square::{find_squares, find_turned_crosses, ShapeSettings};
-use eh3d_vision_studio::turnpair::pair_turned;
+use eh3d_vision_studio::turnpair::{pair_turned, PAIR_AMBIGUOUS, PAIR_FEW, PAIR_NONE};
 use std::env;
 use std::path::Path;
 use std::process::ExitCode;
@@ -98,10 +98,10 @@ const HELP: &str = "eh3d-vision: fiducials in a camera image
   eh3d-vision align DESIGN.csv MEASURED.csv [--scale] [--pair-nearest] [--any-turn] [--isocam-args] [--max-rms 0.1] [--max-stretch 0.01]   the turn and the shift that put the board where it is (--any-turn, or pair_any_turn of vision.cfg, pairs the marks whatever the turn of the board, with a mark missing or an extra one)
   eh3d-vision measure IMAGE [--mm-per-px V] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   the parts of a picture: centre, turn, length, width and area in millimetres, as a CSV or JSON file
   eh3d-vision crosses IMAGE [--turned] [--light] [--min-size PX] [--max-size PX] [--flatten PX]   the cross-shaped marks found (plus signs; with --turned the arms may have any angle and the angle is printed)
-  eh3d-vision offset IMAGE --package NAME [--table FILE] [--mm-per-px V] [--nozzle-x MM] [--nozzle-y MM] [--nominal-angle DEG] [--tolerance MM] [--max-offset MM] [--max-turn DEG] [--mirror] [--each] [--ignore-cut] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   where a picked part is held, from a picture of it taken from below (one part in it): its offset from the axis of the nozzle and its turn from the way it should be held, the correction that puts it right, its size against the body of the package; --mirror when the camera sees the part turned over left to right; --each takes every part of the picture (a tray) and writes a table of corrections, one row for each; exit 1 when a part is the wrong size, too far off or turned too much
+  eh3d-vision offset IMAGE --package NAME [--table FILE] [--mm-per-px V] [--nozzle-x MM] [--nozzle-y MM] [--nominal-angle DEG] [--tolerance MM] [--max-offset MM] [--max-turn DEG] [--mirror] [--each] [--ignore-cut] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   where a picked part is held, from a picture of it taken from below (one part in it): its offset from the axis of the nozzle and its turn from the way it should be held, the correction that puts it right, its size against the body of the package; --mirror when the camera sees the part turned over left to right; --each takes every part of the picture (a tray) and writes a table of corrections, one row for each; exit 2 when a part is the wrong size, too far off or turned too much
   eh3d-vision nozzle IMAGE IMAGE... --package NAME [--table FILE] [--mm-per-px V] [--mirror] [--ignore-cut] [--light] [--flatten PX] [--output FILE] [--replace]   where the axis of the nozzle is, from pictures of parts picked with it (one part in each, at least two pictures): the lines nozzle_x_mm and nozzle_y_mm for vision.cfg, with how spread the parts are
-  eh3d-vision quality IMAGE [--min-contrast V] [--min-mean V] [--max-mean V] [--min-sharpness V] [--format csv|json] [--output FILE] [--replace]   whether a picture is good enough to measure from: its sharpness, contrast and mean grey level, and why it is refused (flat, dark, bright or blurry); exit 1 when it is refused
-  eh3d-vision inspect IMAGE --package NAME [--table FILE] [--mm-per-px V] [--tolerance MM] [--max-angle DEG] [--count N] [--ignore-cut] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   each part of a picture compared with the body of its package from a table (CSV with package, body_long_mm, body_short_mm), one verdict per part; exit 1 when a part fails
+  eh3d-vision quality IMAGE [--min-contrast V] [--min-mean V] [--max-mean V] [--min-sharpness V] [--format csv|json] [--output FILE] [--replace]   whether a picture is good enough to measure from: its sharpness, contrast and mean grey level, and why it is refused (flat, dark, bright or blurry); exit 2 when it is refused
+  eh3d-vision inspect IMAGE --package NAME [--table FILE] [--mm-per-px V] [--tolerance MM] [--max-angle DEG] [--count N] [--ignore-cut] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   each part of a picture compared with the body of its package from a table (CSV with package, body_long_mm, body_short_mm), one verdict per part; exit 2 when a part fails
   eh3d-vision shots (--package NAME [--table FILE] | --body-long MM --body-short MM) --fov-w MM --fov-h MM [--overlap F] [--margin MM] [--output FILE] [--replace]   the places of the camera that cover a part bigger than its field (millimetres from the centre of the part), row after row, as CSV; no camera is needed
   eh3d-vision lens IMAGE [--columns C] [--rows R] [--max-rms PX] [--light] [--flatten PX] [--residuals] [--format csv|json] [--output FILE] [--replace]   the two radial factors of the lens from a grid of marks (columns and rows as grid_columns and grid_rows), refused when the marks stay farther than --max-rms pixels from their lattice; --residuals writes, mark by mark, how far each lies from its place before and after the correction, the farthest mark, three bands of distance from the centre and the ratio of the outer band to the inner one (a ratio well above 1: two radial terms are not enough)
   eh3d-vision rings IMAGE [--light] [--min-size PX] [--max-size PX] [--split PX] [--flatten PX]   the ring marks found (donuts: a round mark with a hole), with the outer and inner diameter, the size class when the rings are of two sizes (--split gives the diameter that tells small from large, else it is found from the diameters), the score of the shape and a confidence
@@ -110,30 +110,30 @@ const HELP: &str = "eh3d-vision: fiducials in a camera image
   eh3d-vision batch FOLDER [--light] [--flatten PX] [--report FILE.csv] [--html FILE.html] [--lang CODE] [--replace]   every PNG and PGM picture of a folder: marks, scores and diameters, or the code of what went wrong, one line each; --html writes a page that stands alone, with a drawing of each picture and the warnings, in the language of --lang or of vision.cfg
   eh3d-vision correlate IMAGE [--diameter PX] [--min-score S] [--light] [--flatten PX]   the round marks found by sliding a disc of that diameter over the picture and working out the correlation at every place (a mark that the search by threshold loses on uneven light), with the place to a fraction of a pixel and the score
   eh3d-vision rectify IMAGE --corners X1,Y1,X2,Y2,X3,Y3,X4,Y4 --output FILE.pgm [--size WxH] [--fill V] [--replace]   the picture drawn again as seen from straight above, from the four corners of a rectangle in it (top left, top right, bottom right, bottom left, in pixels)
-  eh3d-vision pads IMAGE [--mm-per-px V] [--expect-pitch MM] [--count N] [--tolerance F] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   a row of pads: the pitch, how much it varies, how far the pads lie from the row and their size; exit 1 when the pitch varies, a pad is off the row or the pitch is not the one asked for
-  eh3d-vision diff BEFORE AFTER [--threshold V] [--min-area PX] [--max-changed F] [--fail-region PX] [--mask FILE.pgm] [--format csv|json] [--output FILE] [--replace]   two pictures of the same size compared: how many pixels changed, how much, where and in how many regions; exit 1 when more than --max-changed of the pixels changed, or when one region has as many pixels as a square of side --fail-region (diff_fail_region_px, 40; 0 = off)
-  eh3d-vision orientation IMAGE [--expect-deg D] [--tolerance DEG] [--body-contrast V] [--mark-contrast V] [--min-mark-px N] [--mm-per-px V] [--format csv|json] [--output FILE] [--replace]   which way a part with a mark on it (the band of a diode, the dot of pin 1) is held: the direction from the middle of the part to the mark, the quarter of a turn it is nearest to and how far from it, and how far from the wanted direction; exit 1 when there is no mark, it is in the middle, or it points off the wanted direction (or off a quarter of a turn when none is asked for)
-  eh3d-vision footprint IMAGE --pad-length MM --pad-width MM [--tolerance MM] [--count N] [--mm-per-px V] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   each pad of a picture judged on its own against the size of the design, with a tolerance in millimetres: one line per pad with the differences; exit 1 when a pad is off or the count is not the one asked for
-  eh3d-vision sharpmap IMAGE [--cells N] [--min-share F] [--heat FILE.pgm] [--format csv|json] [--output FILE] [--replace]   a map of where the picture is sharp: a grid of cells with the sharpness of each, the weak ones, the tilt along x and y and (with --heat) a picture of the map; exit 1 when a cell is much less sharp than the median
-  eh3d-vision board IMAGE [--square-mm D] [--pitch-mm D] [--max-aspect F] [--max-spread F] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--report FILE.txt] [--replace]   the millimetres of a pixel from a board of squares (D is the side or the distance between centres), along x, along y and from the side, with a report; exit 1 when the pixels are not square, the distances between neighbours differ or the side and the pitch do not agree
-  eh3d-vision edge IMAGE --from X,Y --to X,Y [--step PX] [--max-uncertainty PX] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   where an edge is, to a fraction of a pixel, along a line laid across it (from a point on one side to a point on the other, both inside the picture), with the uncertainty of the position (one standard deviation, from the noise of the two flat grounds and the slope of the edge), the contrast and the width of the transition; exit 1 when the uncertainty is above the limit
+  eh3d-vision pads IMAGE [--mm-per-px V] [--expect-pitch MM] [--count N] [--tolerance F] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   a row of pads: the pitch, how much it varies, how far the pads lie from the row and their size; exit 2 when the pitch varies, a pad is off the row or the pitch is not the one asked for
+  eh3d-vision diff BEFORE AFTER [--threshold V] [--min-area PX] [--max-changed F] [--fail-region PX] [--mask FILE.pgm] [--format csv|json] [--output FILE] [--replace]   two pictures of the same size compared: how many pixels changed, how much, where and in how many regions; exit 2 when more than --max-changed of the pixels changed, or when one region has as many pixels as a square of side --fail-region (diff_fail_region_px, 40; 0 = off)
+  eh3d-vision orientation IMAGE [--expect-deg D] [--tolerance DEG] [--body-contrast V] [--mark-contrast V] [--min-mark-px N] [--mm-per-px V] [--format csv|json] [--output FILE] [--replace]   which way a part with a mark on it (the band of a diode, the dot of pin 1) is held: the direction from the middle of the part to the mark, the quarter of a turn it is nearest to and how far from it, and how far from the wanted direction; exit 2 when there is no mark, it is in the middle, or it points off the wanted direction (or off a quarter of a turn when none is asked for)
+  eh3d-vision footprint IMAGE --pad-length MM --pad-width MM [--tolerance MM] [--count N] [--mm-per-px V] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   each pad of a picture judged on its own against the size of the design, with a tolerance in millimetres: one line per pad with the differences; exit 2 when a pad is off or the count is not the one asked for
+  eh3d-vision sharpmap IMAGE [--cells N] [--min-share F] [--heat FILE.pgm] [--format csv|json] [--output FILE] [--replace]   a map of where the picture is sharp: a grid of cells with the sharpness of each, the weak ones, the tilt along x and y and (with --heat) a picture of the map; exit 2 when a cell is much less sharp than the median
+  eh3d-vision board IMAGE [--square-mm D] [--pitch-mm D] [--max-aspect F] [--max-spread F] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--report FILE.txt] [--replace]   the millimetres of a pixel from a board of squares (D is the side or the distance between centres), along x, along y and from the side, with a report; exit 2 when the pixels are not square, the distances between neighbours differ or the side and the pitch do not agree
+  eh3d-vision edge IMAGE --from X,Y --to X,Y [--step PX] [--max-uncertainty PX] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   where an edge is, to a fraction of a pixel, along a line laid across it (from a point on one side to a point on the other, both inside the picture), with the uncertainty of the position (one standard deviation, from the noise of the two flat grounds and the slope of the edge), the contrast and the width of the transition; exit 2 when the uncertainty is above the limit
   eh3d-vision histogram IMAGE [--bins N] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   the histogram of the grey levels in 8 to 256 groups and the thresholds that Otsu, isodata and the triangle method pick, how much of the variance two groups explain and whether the three agree (the value for `threshold` of vision.cfg when the automatic one is not good)
-  eh3d-vision refcheck REFERENCE PICTURE [--tolerance MASK.pgm] [--threshold V] [--min-area PX] [--max-changed F] [--fail-region PX] [--map FILE.pgm] [--format csv|json] [--output FILE] [--replace]   a picture compared with a reference of the same size through a mask of tolerance (a mask pixel at 0 keeps the general threshold, 1 to 254 allows that many levels more, 255 is not looked at): the pixels outside the tolerance, how much they pass it, in how many regions and where; --map writes them as a picture; exit 1 when the share is above the limit, or when one region has as many pixels as a square of side --fail-region (diff_fail_region_px, 40; 0 = off)
+  eh3d-vision refcheck REFERENCE PICTURE [--tolerance MASK.pgm] [--threshold V] [--min-area PX] [--max-changed F] [--fail-region PX] [--map FILE.pgm] [--format csv|json] [--output FILE] [--replace]   a picture compared with a reference of the same size through a mask of tolerance (a mask pixel at 0 keeps the general threshold, 1 to 254 allows that many levels more, 255 is not looked at): the pixels outside the tolerance, how much they pass it, in how many regions and where; --map writes them as a picture; exit 2 when the share is above the limit, or when one region has as many pixels as a square of side --fail-region (diff_fail_region_px, 40; 0 = off)
   eh3d-vision charuco card [--lang CODE] [--output FILE.svg] [--replace]   the board of calibration (squares and markers, calib_squares_x, calib_squares_y, calib_square_mm and calib_marker_seed of vision.cfg) as a drawing in millimetres to print at 100 %, with the guide in the language
   eh3d-vision charuco calibrate IMAGE [--check-mm D] [--allow-unchecked] [--output FILE.cal] [--replace]   the calibration of the camera from a picture of that board: the markers are read, the corners found, the map from pixels to millimetres fitted three ways and refused when the residual, the gap between the methods or the distance D measured with a ruler between the two outer corners of a row (calib_check_mm) do not hold; without D the calibration is refused unless --allow-unchecked or calib_allow_unchecked
   eh3d-vision charuco guide [--check-mm D] [--allow-unchecked] [--output FILE.cal] [--lang CODE] [--replace]   the same calibration step by step with the camera of vision.cfg (with capture_backend = sim the board is put in front of the simulated camera, and the result is not valid for a real one)
-  eh3d-vision train IMAGE --rect X,Y,W,H [--rect X,Y,W,H ...] --output FILE [--replace|--overwrite|--create] [--flatten PX] [--json]   a mark that is none of the known shapes, trained from one or more rectangles cut around it (all of the same size, from train_min_side to train_max_side): their average is kept in a file of a mark (the first line is EH3DMARK 1); a file that exists is never written over unless --replace (--overwrite says the same, --create asks for a new file, the default); exit 1 when the examples do not look like each other, have no contrast, or the mark looks like itself a few pixels away (it could not be told from its neighbours)
-  eh3d-vision locate --mark FILE IMAGE [--turn DEG] [--min-score S] [--flatten PX] [--json]   the places of the picture that look like a trained mark, with the angle and the score of each (--turn lets the search turn the mark up to DEG each way, 180 is every angle; train_turn_max_deg of vision.cfg when it is not given); exit 1 when the mark is not found, is ambiguous or is found more times than max_parts
-  eh3d-vision pair DESIGN.csv MEASURED.csv [--any-turn] [--max-turn DEG] [--tolerance MM] [--min-marks N] [--json]   which mark found goes with which mark of the design: by place by default (the same number of marks, the board nearly where it should be), or with --any-turn whatever the turn of the board, up to --max-turn (pair_max_turn_deg of vision.cfg), with a mark missing or an extra one told apart, and the turn, the shift and what is left over; exit 1 when the pairing is ambiguous (a design that looks the same when turned: narrow --max-turn), none is found or fewer marks than --min-marks are paired
-  eh3d-vision light-check IMAGE [--cells N] [--max-saturated F] [--max-uneven F] [--max-tilt F] [--format text|json|csv] [--output FILE] [--replace]   whether the light of a picture is good to measure from: its mean, the share burnt out, how much the zones differ and the tilt from one side to the other, and why not when it is not (light_* of vision.cfg); exit 1 when the light is not good
-  eh3d-vision tape-locate IMAGE [--mm-per-px V] [--light] [--pitch-mm MM] [--hole-mm MM] [--format text|json] [--output FILE] [--replace]   the holes along the edge of a tape of parts, the pitch measured against the pitch of the tape, how far the holes lie from their line, the pockets and the one nearest to the centre of the picture, where a part would be picked (tape_* of vision.cfg); exit 1 when there are too few holes, one is missing or off the line, or the pitch or the size is not right
+  eh3d-vision train IMAGE --rect X,Y,W,H [--rect X,Y,W,H ...] --output FILE [--replace|--overwrite|--create] [--flatten PX] [--json]   a mark that is none of the known shapes, trained from one or more rectangles cut around it (all of the same size, from train_min_side to train_max_side): their average is kept in a file of a mark (the first line is EH3DMARK 1); a file that exists is never written over unless --replace (--overwrite says the same, --create asks for a new file, the default); exit 2 when the examples do not look like each other, have no contrast, or the mark looks like itself a few pixels away (it could not be told from its neighbours)
+  eh3d-vision locate --mark FILE IMAGE [--turn DEG] [--min-score S] [--flatten PX] [--json]   the places of the picture that look like a trained mark, with the angle and the score of each (--turn lets the search turn the mark up to DEG each way, 180 is every angle; train_turn_max_deg of vision.cfg when it is not given); exit 2 when the mark is not found, is ambiguous or is found more times than max_parts
+  eh3d-vision pair DESIGN.csv MEASURED.csv [--any-turn] [--max-turn DEG] [--tolerance MM] [--min-marks N] [--json]   which mark found goes with which mark of the design: by place by default (the same number of marks, the board nearly where it should be), or with --any-turn whatever the turn of the board, up to --max-turn (pair_max_turn_deg of vision.cfg), with a mark missing or an extra one told apart, and the turn, the shift and what is left over; exit 2 when the pairing is ambiguous (a design that looks the same when turned: narrow --max-turn), none is found or fewer marks than --min-marks are paired
+  eh3d-vision light-check IMAGE [--cells N] [--max-saturated F] [--max-uneven F] [--max-tilt F] [--format text|json|csv] [--output FILE] [--replace]   whether the light of a picture is good to measure from: its mean, the share burnt out, how much the zones differ and the tilt from one side to the other, and why not when it is not (light_* of vision.cfg); exit 2 when the light is not good
+  eh3d-vision tape-locate IMAGE [--mm-per-px V] [--light] [--pitch-mm MM] [--hole-mm MM] [--format text|json] [--output FILE] [--replace]   the holes along the edge of a tape of parts, the pitch measured against the pitch of the tape, how far the holes lie from their line, the pockets and the one nearest to the centre of the picture, where a part would be picked (tape_* of vision.cfg); exit 2 when there are too few holes, one is missing or off the line, or the pitch or the size is not right
   eh3d-vision calib-card [--columns N] [--rows N] [--pitch-mm MM] [--lang CODE] [--output FILE.svg] [--replace]   the card of calibration of round dots (card_* of vision.cfg) as a drawing in millimetres to print at 100 %, with the larger dot at the top left and a bar to measure; a card that does not fit its page is refused, never drawn smaller
   eh3d-vision jpeg FRAME [--output FILE.pgm] [--replace] [--json]   the brightness of the picture of a baseline or progressive JPEG frame, read within the limits mjpeg_max_bytes and mjpeg_max_pixels; a frame that is cut or wrong is refused with a code that does not change (jpeg_truncated, jpeg_bad_marker, jpeg_bad_table, jpeg_bad_size, jpeg_unsupported, jpeg_bad_data)
   eh3d-vision server health|config|discover|check|detect|send KIND ... [--address HOST:PORT] [--machine ID]   the EH3D server of the machine (server_address, server_token, server_machine and server_mdns of vision.cfg): health asks whether it answers, config reads the values of the configuration file that the server keeps for the machine (written as lines for vision.cfg with --output, never over a file without --replace), discover lists the servers that answer on the local network (only with server_mdns = on and a program built with the feature mdns; they are candidates for the person to choose, never connected to by themselves), check FILE tells whether a result follows the convention of the server (schema, kind, picture, findings, units, evidence), detect fiducials|barcode|focus|blobs IMAGE [--seed N] [--artifact] asks the simulated station of the server for a result about the picture (evidence simulator), send quality|offset|pads|diff|orientation|footprint|sharpmap|board takes the arguments of the command of that name and keeps its result as JSON on the server, and send fiducials|focus|blobs IMAGE [--evidence camera|picture|simulator] [--max-findings N] keeps the result in the convention of the server with its schema
 
 IMAGE is a PNG or a PGM file. The CSV files have one point per line: x,y in millimetres, in the same order in both files.
 
-Exit codes: 0 done; 1 a check that was not passed (train, locate, pair, light-check, tape-locate) or a command that could not be carried out (a file that cannot be read or written, a limit passed); 2 a wrong use (an unknown command or option, a value that makes no sense or one that is missing).
+Exit codes: 0 done; 1 a command that could not be carried out (a file that cannot be read or written, a limit passed, a calibration that is refused); 2 a check that was not passed (something is refused or different, or no mark is found) or a wrong use (an unknown command or option, a value that makes no sense or one that is missing).
 
 Examples (the tests run these lines on small pictures of their own):
   eh3d-vision train scene.pgm --rect 20,20,16,16 --output mark.eh3dmark
@@ -341,7 +341,15 @@ fn checked_picture(path: &str, cfg: &Config, flatten_px: Option<usize>) -> Resul
     warn_lens(cfg);
     let raw = picture(path, cfg, Some(0))?;
     if cfg.quality_check {
-        quality::require_good(&raw, &cfg.quality_settings()).map_err(|e| format!("{path}: {e}"))?;
+        quality::require_good(&raw, &cfg.quality_settings()).map_err(|e| {
+            let text = format!("{path}: {e}");
+            // a poor picture is a check that was not passed; anything else is a failure of the work
+            if e.starts_with("poor_picture") {
+                not_passed(text)
+            } else {
+                text
+            }
+        })?;
     }
     match flatten_px.unwrap_or(cfg.flatten_window) {
         0 => Ok(raw),
@@ -349,12 +357,20 @@ fn checked_picture(path: &str, cfg: &Config, flatten_px: Option<usize>) -> Resul
     }
 }
 
+/// The mark in front of the message of a check that was not passed: the program looked and the answer is no. It is taken off before the message is written.
+const NOT_PASSED: char = '\u{1}';
+
+/// The message of a check that was not passed, which ends the program with another code than a failure of the work.
+fn not_passed(message: impl std::fmt::Display) -> String {
+    format!("{NOT_PASSED}{message}")
+}
+
 /// Refuses a number of parts that is not the one asked for.
 fn expect_count(found: usize, expected: Option<usize>) -> Result<(), String> {
     match expected {
-        Some(n) if n != found => Err(format!(
+        Some(n) if n != found => Err(not_passed(format!(
             "parts_count: {found} parts were found and {n} were expected"
-        )),
+        ))),
         _ => Ok(()),
     }
 }
@@ -371,7 +387,7 @@ fn picked_parts(
     let (parts, cut) = measure_parts_cut(&img, &opts.parts, Scale { mm_per_px })?;
     if cut > 0 {
         if !opts.ignore_cut {
-            return Err(cut_note(cut));
+            return Err(not_passed(cut_note(cut)));
         }
         eprintln!("{}", cut_note(cut));
     }
@@ -1068,6 +1084,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             }
             if found.is_empty() {
                 println!("no marks found");
+                return Err(not_passed("no marks found"));
             }
             Ok(())
         }
@@ -1110,7 +1127,17 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             if any_turn || (cfg.pair_any_turn && !pair) {
                 // whatever the turn of the board: a mark that is missing or extra is left out of both lists, and is said on the error output
                 let settings = cfg.pair_settings();
-                let p = pair_turned(&design, &measured, &settings)?;
+                let p = pair_turned(&design, &measured, &settings).map_err(|e| {
+                    // marks that cannot be paired are a check that was not passed, as in the command pair
+                    if [PAIR_AMBIGUOUS, PAIR_NONE, PAIR_FEW]
+                        .iter()
+                        .any(|code| e.starts_with(code))
+                    {
+                        not_passed(e)
+                    } else {
+                        e
+                    }
+                })?;
                 if !p.missing.is_empty() || !p.extra.is_empty() {
                     eprintln!(
                         "{} of {} design marks paired; {} marks found are not of the design",
@@ -1140,7 +1167,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                     println!("{line}");
                 }
             }
-            verdict
+            verdict.map_err(not_passed)
         }
         "batch" => {
             let mut settings = config().settings();
@@ -1194,6 +1221,12 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 return Err(
                     "some pictures could not be used (see the status column of the report)".into(),
                 );
+            }
+            // a folder in which nothing was found must not look like a good one to a script
+            if !rows.is_empty() && rows.iter().all(|r| r.status == NO_MARKS) {
+                return Err(not_passed(
+                    "no marks were found in any picture of the folder",
+                ));
             }
             Ok(())
         }
@@ -1339,11 +1372,11 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                     failing
                 );
                 if failing > 0 {
-                    return Err(format!(
+                    return Err(not_passed(format!(
                         "{failing} of {} parts do not pass for the package {}",
                         held.len(),
                         body.name
-                    ));
+                    )));
                 }
                 return Ok(());
             }
@@ -1361,11 +1394,11 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             );
             // a part that fails is an error for a script, after the file is written
             if !held.passes() {
-                return Err(format!(
+                return Err(not_passed(format!(
                     "the part does not pass for the package {}: {}",
                     body.name,
                     held.reasons.join(", ")
-                ));
+                )));
             }
             Ok(())
         }
@@ -1442,10 +1475,10 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             );
             // a picture that is refused is an error for a script, after the file is written
             if !why.is_empty() {
-                return Err(format!(
+                return Err(not_passed(format!(
                     "the picture is not good enough to measure from: {}",
                     why.join(", ")
-                ));
+                )));
             }
             Ok(())
         }
@@ -1514,9 +1547,9 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             let img = checked_picture(path, &cfg, flatten_px)?;
             let (parts, cut) = measure_parts_cut(&img, &s, Scale { mm_per_px: mm })?;
             if parts.is_empty() {
-                return Err(
-                    "no_parts: no part was found in the picture, so nothing was inspected".into(),
-                );
+                return Err(not_passed(
+                    "no_parts: no part was found in the picture, so nothing was inspected",
+                ));
             }
             let judged = judge(&parts, body, tolerance, max_angle)?;
             let text = if format == "json" {
@@ -1532,10 +1565,13 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 eprintln!("{}", cut_note(cut));
             }
             if judged.iter().any(|j| !j.passes()) {
-                return Err(format!("some parts do not fit the package {}", body.name));
+                return Err(not_passed(format!(
+                    "some parts do not fit the package {}",
+                    body.name
+                )));
             }
             if cut > 0 && !ignore_cut {
-                return Err(cut_note(cut));
+                return Err(not_passed(cut_note(cut)));
             }
             expect_count(judged.len(), expected_count)
         }
@@ -1625,7 +1661,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             if sure {
                 Ok(())
             } else {
-                Err("the position of the edge is not sure enough".into())
+                Err(not_passed("the position of the edge is not sure enough"))
             }
         }
         "histogram" => {
@@ -1675,7 +1711,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             if same {
                 Ok(())
             } else {
-                Err("the picture is different from the reference".into())
+                Err(not_passed("the picture is different from the reference"))
             }
         }
         "rings" => {
@@ -1716,6 +1752,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             }
             if found.is_empty() {
                 println!("no rings found");
+                return Err(not_passed("no rings found"));
             }
             Ok(())
         }
@@ -1752,6 +1789,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             }
             if found.is_empty() {
                 println!("no squares found");
+                return Err(not_passed("no squares found"));
             }
             Ok(())
         }
@@ -1805,6 +1843,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 }
                 if found.is_empty() {
                     println!("no crosses found");
+                    return Err(not_passed("no crosses found"));
                 }
                 return Ok(());
             }
@@ -1822,6 +1861,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             }
             if found.is_empty() {
                 println!("no crosses found");
+                return Err(not_passed("no crosses found"));
             }
             Ok(())
         }
@@ -1894,6 +1934,9 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 s.diameter,
                 s.min_score
             );
+            if found.is_empty() {
+                return Err(not_passed("no marks found"));
+            }
             Ok(())
         }
         "rectify" => {
@@ -1946,7 +1989,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             if passes {
                 Ok(())
             } else {
-                Err("the row of pads is not good".into())
+                Err(not_passed("the row of pads is not good"))
             }
         }
         "diff" => {
@@ -1964,7 +2007,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             if same {
                 Ok(())
             } else {
-                Err("the pictures are not the same".into())
+                Err(not_passed("the pictures are not the same"))
             }
         }
         "orientation" => {
@@ -1981,7 +2024,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             if passes {
                 Ok(())
             } else {
-                Err("the part is not held right".into())
+                Err(not_passed("the part is not held right"))
             }
         }
         "footprint" => {
@@ -1998,7 +2041,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             if passes {
                 Ok(())
             } else {
-                Err("the footprint is not good".into())
+                Err(not_passed("the footprint is not good"))
             }
         }
         "sharpmap" => {
@@ -2016,7 +2059,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             if passes {
                 Ok(())
             } else {
-                Err("the picture is not sharp everywhere".into())
+                Err(not_passed("the picture is not sharp everywhere"))
             }
         }
         "board" => {
@@ -2034,7 +2077,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             if passes {
                 Ok(())
             } else {
-                Err("the board does not give a good scale".into())
+                Err(not_passed("the board does not give a good scale"))
             }
         }
         "camera" => camcli::camera(&mut args, &config()),
@@ -2067,7 +2110,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 finish(&args, 1)?;
                 let path = args.first().ok_or("server check needs a JSON file")?;
                 let text = read_text_limited(Path::new(path), cfg.max_file_mib)?;
-                let c = validate(&text)?;
+                let c = validate(&text).map_err(not_passed)?;
                 println!(
                     "ok: {} result, {} findings, evidence {}, picture {} x {} px",
                     c.kind, c.findings, c.evidence, c.width, c.height
@@ -2183,7 +2226,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                         return if good {
                             Ok(())
                         } else {
-                            Err(format!("the {kind} result is not good"))
+                            Err(not_passed(format!("the {kind} result is not good")))
                         };
                     }
                     let (json, passes) = match kind.as_str() {
@@ -2243,7 +2286,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                     if passes {
                         Ok(())
                     } else {
-                        Err(format!("the {kind} result is not good"))
+                        Err(not_passed(format!("the {kind} result is not good")))
                     }
                 }
                 other => Err(format!(
@@ -2270,12 +2313,12 @@ fn main() -> ExitCode {
         .first()
         .filter(|c| !wants_help && verbs::COMMANDS.contains(&c.as_str()))
     {
-        // a check that was not passed and a command that could not be carried out end with 1, a wrong use with 2
+        // a command that could not be carried out ends with 1, a check that was not passed and a wrong use with 2
         return match verbs::run(cmd, args[1..].to_vec()) {
             Ok(0) => ExitCode::SUCCESS,
             Ok(n) => ExitCode::from(n),
             Err(e) => {
-                eprintln!("error: {e}");
+                eprintln!("error: {}", e.trim_start_matches(NOT_PASSED));
                 ExitCode::from(exit_code(&e))
             }
         };
@@ -2283,13 +2326,13 @@ fn main() -> ExitCode {
     match run(args) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("error: {e}");
+            eprintln!("error: {}", e.trim_start_matches(NOT_PASSED));
             ExitCode::from(exit_code(&e))
         }
     }
 }
 
-/// The exit code of the convention of the suite for an error: 2 when the command line was used wrongly (an unknown command or option, a value that does not make
+/// The exit code for an error: 2 when a check was not passed or the command line was used wrongly (an unknown command or option, a value that does not make
 /// sense or one that is missing; told by the words of the message, so the English ones) and 1 for a failure of the work (a file that cannot be read or written).
 fn exit_code(message: &str) -> u8 {
     const USAGE: [&str; 10] = [
@@ -2304,7 +2347,7 @@ fn exit_code(message: &str) -> u8 {
         "is given twice",
         ": it is card, calibrate or guide",
     ];
-    if USAGE.iter().any(|m| message.contains(m)) {
+    if message.starts_with(NOT_PASSED) || USAGE.iter().any(|m| message.contains(m)) {
         2
     } else {
         1

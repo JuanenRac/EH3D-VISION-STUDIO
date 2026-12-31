@@ -33,6 +33,23 @@ fn run(dir: &Path, args: &[&str]) -> String {
     String::from_utf8_lossy(&o.stdout).replace('\r', "")
 }
 
+/// Runs a search that finds nothing: it ends with the code of a check that was not passed, and gives what it printed.
+fn nothing(dir: &Path, args: &[&str]) -> String {
+    let o = Command::new(env!("CARGO_BIN_EXE_eh3d-vision"))
+        .args(args)
+        .current_dir(dir)
+        .env_remove("EH3D_VISION_CONFIG")
+        .output()
+        .expect("the program starts");
+    assert_eq!(
+        o.status.code(),
+        Some(2),
+        "{args:?}: {}",
+        String::from_utf8_lossy(&o.stderr)
+    );
+    String::from_utf8_lossy(&o.stdout).replace('\r', "")
+}
+
 /// One light disc of 30 pixels of diameter, of grey `disc`, on a ground of grey 30.
 fn light_disc(dir: &Path, disc: u8) {
     let (w, h) = (90usize, 70usize);
@@ -55,15 +72,15 @@ fn find_uses_the_polarity_the_range_and_the_threshold_of_the_file() {
     let dir = scratch("find");
     light_disc(&dir, 220);
     // dark marks by default: the light disc is not one
-    assert!(run(&dir, &["find", "disc.pgm"]).contains("no marks found"));
+    assert!(nothing(&dir, &["find", "disc.pgm"]).contains("no marks found"));
     config(&dir, "polarity = light\n");
     assert!(run(&dir, &["find", "disc.pgm"]).starts_with("1: ("));
     config(&dir, "polarity = light\nmin_diameter = 40\n");
-    assert!(run(&dir, &["find", "disc.pgm"]).contains("no marks found"));
+    assert!(nothing(&dir, &["find", "disc.pgm"]).contains("no marks found"));
     // an option still comes before the file
     assert!(run(&dir, &["find", "disc.pgm", "--min-diam", "8"]).starts_with("1: ("));
     config(&dir, "polarity = light\nthreshold = 240\n");
-    assert!(run(&dir, &["find", "disc.pgm"]).contains("no marks found"));
+    assert!(nothing(&dir, &["find", "disc.pgm"]).contains("no marks found"));
     // the millimetres of a pixel of the file put the mark in millimetres from the centre; without them there are only pixels
     config(&dir, "polarity = light\n");
     assert!(!run(&dir, &["find", "disc.pgm"]).contains("mm from the centre"));
