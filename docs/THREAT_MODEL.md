@@ -6,7 +6,7 @@ The program looks at a picture and reports where things are in it; it moves noth
 
 ## What is protected
 
-* The people and the machines that use a result: a mark that is not there, a fit that does not hold, a part judged right on a picture that was not looked at must not come out as a clean answer. A check that was not passed says so in its exit code (2).
+* The people and the machines that use a result: a mark that is not there, a fit that does not hold, a part judged right on a picture that was not looked at must not come out as a clean answer. A check that was not passed says so in its exit code (1).
 * The files of the person: a result or a straightened picture is written to a new file and never over the original; a file that is replaced is replaced whole.
 * The memory and the time of the computer: a hostile picture, frame, table or answer on the network must not make the program allocate or work without end.
 * The page that carries a report: what a file says is escaped before it is put into the HTML.
