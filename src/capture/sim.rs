@@ -124,7 +124,7 @@ pub fn render(scene: &Scene, look: &Look, w: usize, h: usize) -> Gray {
                 let (x, y) = look.pose.apply(mark);
                 g.disc(
                     w as f64 / 2.0 + x / mm_per_px,
-                    h as f64 / 2.0 + y / mm_per_px,
+                    h as f64 / 2.0 - y / mm_per_px,
                     *radius_px,
                     30,
                 );
@@ -144,9 +144,10 @@ pub fn render(scene: &Scene, look: &Look, w: usize, h: usize) -> Gray {
                     mark,
                     (
                         w as f64 / 2.0 + x / mm_per_px,
-                        h as f64 / 2.0 + y / mm_per_px,
+                        h as f64 / 2.0 - y / mm_per_px,
                     ),
-                    look.pose.theta_deg,
+                    // counter-clockwise in the machine is counter-clockwise on the screen
+                    -look.pose.theta_deg,
                 );
             }
             g

@@ -19,6 +19,7 @@ use crate::capture::settle::{settle, SettleSettings};
 use crate::capture::{Camera, CapError, Code};
 use crate::charuco::solve::CameraOffset;
 use crate::fiducial::{find_with, Settings as MarkSettings};
+use crate::scale::Scale;
 use crate::turnpair::{pair_for_fit, PairSettings};
 
 /// The keys of the configuration that the errors of this module name.
@@ -263,12 +264,13 @@ pub fn locate(frame: &crate::image::Gray, env: &Env) -> Result<Transform, CapErr
         ));
     }
     let (cx, cy) = (frame.w as f64 / 2.0, frame.h as f64 / 2.0);
+    // the axes of the machine: x to the right and y up, as everywhere else
+    let scale = Scale {
+        mm_per_px: env.mm_per_px,
+    };
     let measured: Vec<(f64, f64)> = marks
         .iter()
-        .map(|m| {
-            env.offset
-                .apply(((m.x - cx) * env.mm_per_px, (m.y - cy) * env.mm_per_px))
-        })
+        .map(|m| env.offset.apply(scale.point(m.x, m.y, (cx, cy))))
         .collect();
     let (design, paired) = pair_for_fit(&env.design, &measured, env.any_turn.as_ref())
         .map_err(|e| CapError::new(Code::AlignNoMarks, e))?;

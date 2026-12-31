@@ -170,7 +170,11 @@ pub enum Status {
         dx: f64,
         dy: f64,
         turn: f64,
+        /// The alignment does not meet the limits, so nothing can be exported.
+        refused: bool,
     },
+    /// Parts of the picture touch its edge and were not looked at.
+    CutParts(usize),
     Exported(String),
     /// How many examples of a mark are drawn.
     ExampleCount(usize),
@@ -352,7 +356,8 @@ impl Status {
             Status::DesignLoaded { name, points } => {
                 Msg::DesignLoaded.with(lang, &[name, &points.to_string()])
             }
-            Status::Aligned { dx, dy, turn } => {
+            Status::CutParts(n) => Msg::PartsCut.with(lang, &[&n.to_string()]),
+            Status::Aligned { dx, dy, turn, .. } => {
                 Msg::Aligned.with(lang, &[&show(*dx, 3), &show(*dy, 3), &show(*turn, 3)])
             }
             Status::Exported(name) => Msg::Exported.with(lang, &[name]),
@@ -435,6 +440,10 @@ impl Status {
                 | Status::NeedTrainedMark
                 | Status::MarkFound(0)
                 | Status::ConfigProblem(_)
+                | Status::CutParts(_)
+                | Status::Aligned { refused: true, .. }
+                | Status::InspectDone { fail: 1.., .. }
+                | Status::OffsetDone { fail: 1.., .. }
         )
     }
 }
@@ -591,6 +600,8 @@ pub struct Window {
     /// The squares and the crosses that were found, and the parts that were measured.
     pub shapes: Vec<ShapeMark>,
     pub parts: Vec<Part>,
+    /// How many spots touched the edge when the parts were measured.
+    pub parts_cut: usize,
     /// The ring marks that were found.
     pub rings: Vec<Ring>,
     /// The table of packages that was read, the parts judged against one of them and that package, and the plan of pictures for a big part.
@@ -747,6 +758,7 @@ impl Window {
             confidence: Vec::new(),
             shapes: Vec::new(),
             parts: Vec::new(),
+            parts_cut: 0,
             rings: Vec::new(),
             packages: Vec::new(),
             judged: Vec::new(),
@@ -790,7 +802,11 @@ impl Window {
         let valid = trial.set(key, &text).and_then(|()| trial.validate());
         match valid {
             Ok(()) => {
+                let changed = field_text(&self.cfg, key) != field_text(&trial, key);
                 self.cfg = trial;
+                if changed {
+                    self.forget_what_used(key);
+                }
                 if key == "calib_check_mm" {
                     // a fit judged against another distance is not the fit of this one
                     self.calib.result = None;
@@ -801,6 +817,46 @@ impl Window {
                 self.status = Status::BadValue(label);
                 false
             }
+        }
+    }
+
+    /// Forgets the measured parts and everything judged from them.
+    pub(crate) fn forget_parts(&mut self) {
+        self.parts.clear();
+        self.parts_cut = 0;
+        self.forget_verdicts();
+    }
+
+    /// Forgets the verdicts, keeping the parts.
+    fn forget_verdicts(&mut self) {
+        self.judged.clear();
+        self.judged_package = None;
+        self.held.clear();
+        self.held_package = None;
+        self.row = None;
+    }
+
+    /// What was worked out with the old value of a field does not stand for the new one.
+    fn forget_what_used(&mut self, key: &str) {
+        match key {
+            "mm_per_px" | "threshold" | "part_min_area" | "part_max_area" | "max_parts"
+            | "flatten_window" => self.forget_parts(),
+            "inspect_tolerance" | "inspect_max_angle" | "inspect_package" | "package_table"
+            | "nozzle_x_mm" | "nozzle_y_mm" | "nominal_angle_deg" | "pick_max_offset_mm"
+            | "pick_max_turn_deg" | "pads_tolerance" => self.forget_verdicts(),
+            "max_rms" | "max_stretch" => {
+                if let Some(a) = &mut self.alignment {
+                    a.verdict = judge(&a.transform, self.cfg.max_rms, self.cfg.max_stretch);
+                    let t = a.transform;
+                    self.status = Status::Aligned {
+                        dx: t.dx,
+                        dy: t.dy,
+                        turn: t.theta_deg,
+                        refused: a.verdict != Verdict::Accepted,
+                    };
+                }
+            }
+            _ => {}
         }
     }
 
@@ -932,9 +988,7 @@ impl Window {
                 self.confidence = confidence;
                 self.shapes.clear();
                 self.rings.clear();
-                self.parts.clear();
-                self.judged.clear();
-                self.judged_package = None;
+                self.forget_parts();
                 self.selected = None;
                 self.distortion = None;
                 self.use_distortion = false;
@@ -987,6 +1041,9 @@ impl Window {
             Ok(s) => {
                 self.scale = Some(s);
                 self.alignment = None;
+                if self.cfg.mm_per_px <= 0.0 {
+                    self.forget_parts();
+                }
                 self.status = Status::ScaleSet(s.mm_per_px);
                 true
             }
@@ -1131,6 +1188,7 @@ impl Window {
                     dx: t.dx,
                     dy: t.dy,
                     turn: t.theta_deg,
+                    refused: verdict != Verdict::Accepted,
                 };
                 self.alignment = Some(Alignment {
                     transform: t,
@@ -1284,7 +1342,7 @@ impl Window {
         }
         let mut text = lines.join("\n");
         text.push('\n');
-        match crate::limit::write_text(path, &text, true) {
+        match crate::limit::write_text(path, &text, self.cfg.replace_output) {
             Ok(()) => {
                 self.status = Status::Exported(file_name(path));
                 true
@@ -1992,6 +2050,7 @@ mod tests {
                 dx: 1.0,
                 dy: 2.0,
                 turn: 3.0,
+                refused: false,
             },
             Status::Exported("o.txt".into()),
             Status::Failed("x".into()),

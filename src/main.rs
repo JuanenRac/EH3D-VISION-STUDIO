@@ -12,7 +12,9 @@ mod cli_args;
 mod verbs;
 
 use cli_args::{finish, flag, num, switch};
-use eh3d_vision_studio::align::{accept, fit, isocam_args as isocam_lines, pair_nearest};
+use eh3d_vision_studio::align::{
+    accept, fit, isocam_args as isocam_lines, pair_nearest, Transform,
+};
 use eh3d_vision_studio::batch::{check_detailed, list_pictures, report_csv, summary, NO_MARKS, OK};
 use eh3d_vision_studio::board::{
     report as board_report, scale_from_squares, to_csv as board_csv, to_json as board_json,
@@ -53,7 +55,9 @@ use eh3d_vision_studio::lens::{
     fit_lens, residual_report, residuals_summary, residuals_to_csv, residuals_to_json, undistort2,
 };
 use eh3d_vision_studio::limit::{read_limited, read_text_limited, write_bytes, write_text};
-use eh3d_vision_studio::measure::{measure_parts, to_csv, to_json, Part, PartSettings};
+use eh3d_vision_studio::measure::{
+    cut_note, measure_parts_cut, to_csv, to_json, Part, PartSettings,
+};
 use eh3d_vision_studio::offset::{
     estimate_nozzle, mirror_parts, nozzle_cfg, pick_offset, pick_offsets, to_csv as offset_csv,
     to_json as offset_json, to_table_csv as offset_table, OffsetSettings,
@@ -93,10 +97,10 @@ const HELP: &str = "eh3d-vision: fiducials in a camera image
   eh3d-vision align DESIGN.csv MEASURED.csv [--scale] [--pair-nearest] [--any-turn] [--isocam-args] [--max-rms 0.1] [--max-stretch 0.01]   the turn and the shift that put the board where it is (--any-turn, or pair_any_turn of vision.cfg, pairs the marks whatever the turn of the board, with a mark missing or an extra one)
   eh3d-vision measure IMAGE [--mm-per-px V] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   the parts of a picture: centre, turn, length, width and area in millimetres, as a CSV or JSON file
   eh3d-vision crosses IMAGE [--turned] [--light] [--min-size PX] [--max-size PX] [--flatten PX]   the cross-shaped marks found (plus signs; with --turned the arms may have any angle and the angle is printed)
-  eh3d-vision offset IMAGE --package NAME [--table FILE] [--mm-per-px V] [--nozzle-x MM] [--nozzle-y MM] [--nominal-angle DEG] [--tolerance MM] [--max-offset MM] [--max-turn DEG] [--mirror] [--each] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   where a picked part is held, from a picture of it taken from below (one part in it): its offset from the axis of the nozzle and its turn from the way it should be held, the correction that puts it right, its size against the body of the package; --mirror when the camera sees the part turned over left to right; --each takes every part of the picture (a tray) and writes a table of corrections, one row for each; exit 1 when a part is the wrong size, too far off or turned too much
-  eh3d-vision nozzle IMAGE IMAGE... --package NAME [--table FILE] [--mm-per-px V] [--mirror] [--light] [--flatten PX] [--output FILE] [--replace]   where the axis of the nozzle is, from pictures of parts picked with it (one part in each, at least two pictures): the lines nozzle_x_mm and nozzle_y_mm for vision.cfg, with how spread the parts are
+  eh3d-vision offset IMAGE --package NAME [--table FILE] [--mm-per-px V] [--nozzle-x MM] [--nozzle-y MM] [--nominal-angle DEG] [--tolerance MM] [--max-offset MM] [--max-turn DEG] [--mirror] [--each] [--ignore-cut] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   where a picked part is held, from a picture of it taken from below (one part in it): its offset from the axis of the nozzle and its turn from the way it should be held, the correction that puts it right, its size against the body of the package; --mirror when the camera sees the part turned over left to right; --each takes every part of the picture (a tray) and writes a table of corrections, one row for each; exit 1 when a part is the wrong size, too far off or turned too much
+  eh3d-vision nozzle IMAGE IMAGE... --package NAME [--table FILE] [--mm-per-px V] [--mirror] [--ignore-cut] [--light] [--flatten PX] [--output FILE] [--replace]   where the axis of the nozzle is, from pictures of parts picked with it (one part in each, at least two pictures): the lines nozzle_x_mm and nozzle_y_mm for vision.cfg, with how spread the parts are
   eh3d-vision quality IMAGE [--min-contrast V] [--min-mean V] [--max-mean V] [--min-sharpness V] [--format csv|json] [--output FILE] [--replace]   whether a picture is good enough to measure from: its sharpness, contrast and mean grey level, and why it is refused (flat, dark, bright or blurry); exit 1 when it is refused
-  eh3d-vision inspect IMAGE --package NAME [--table FILE] [--mm-per-px V] [--tolerance MM] [--max-angle DEG] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   each part of a picture compared with the body of its package from a table (CSV with package, body_long_mm, body_short_mm), one verdict per part; exit 1 when a part fails
+  eh3d-vision inspect IMAGE --package NAME [--table FILE] [--mm-per-px V] [--tolerance MM] [--max-angle DEG] [--count N] [--ignore-cut] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   each part of a picture compared with the body of its package from a table (CSV with package, body_long_mm, body_short_mm), one verdict per part; exit 1 when a part fails
   eh3d-vision shots (--package NAME [--table FILE] | --body-long MM --body-short MM) --fov-w MM --fov-h MM [--overlap F] [--margin MM] [--output FILE] [--replace]   the places of the camera that cover a part bigger than its field (millimetres from the centre of the part), row after row, as CSV; no camera is needed
   eh3d-vision lens IMAGE [--columns C] [--rows R] [--max-rms PX] [--light] [--flatten PX] [--residuals] [--format csv|json] [--output FILE] [--replace]   the two radial factors of the lens from a grid of marks (columns and rows as grid_columns and grid_rows), refused when the marks stay farther than --max-rms pixels from their lattice; --residuals writes, mark by mark, how far each lies from its place before and after the correction, the farthest mark, three bands of distance from the centre and the ratio of the outer band to the inner one (a ratio well above 1: two radial terms are not enough)
   eh3d-vision rings IMAGE [--light] [--min-size PX] [--max-size PX] [--split PX] [--flatten PX]   the ring marks found (donuts: a round mark with a hole), with the outer and inner diameter, the size class when the rings are of two sizes (--split gives the diameter that tells small from large, else it is found from the diameters), the score of the shape and a confidence
@@ -105,7 +109,7 @@ const HELP: &str = "eh3d-vision: fiducials in a camera image
   eh3d-vision batch FOLDER [--light] [--flatten PX] [--report FILE.csv] [--html FILE.html] [--lang CODE] [--replace]   every PNG and PGM picture of a folder: marks, scores and diameters, or the code of what went wrong, one line each; --html writes a page that stands alone, with a drawing of each picture and the warnings, in the language of --lang or of vision.cfg
   eh3d-vision correlate IMAGE [--diameter PX] [--min-score S] [--light] [--flatten PX]   the round marks found by sliding a disc of that diameter over the picture and working out the correlation at every place (a mark that the search by threshold loses on uneven light), with the place to a fraction of a pixel and the score
   eh3d-vision rectify IMAGE --corners X1,Y1,X2,Y2,X3,Y3,X4,Y4 --output FILE.pgm [--size WxH] [--fill V] [--replace]   the picture drawn again as seen from straight above, from the four corners of a rectangle in it (top left, top right, bottom right, bottom left, in pixels)
-  eh3d-vision pads IMAGE [--mm-per-px V] [--expect-pitch MM] [--tolerance F] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   a row of pads: the pitch, how much it varies, how far the pads lie from the row and their size; exit 1 when the pitch varies, a pad is off the row or the pitch is not the one asked for
+  eh3d-vision pads IMAGE [--mm-per-px V] [--expect-pitch MM] [--count N] [--tolerance F] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   a row of pads: the pitch, how much it varies, how far the pads lie from the row and their size; exit 1 when the pitch varies, a pad is off the row or the pitch is not the one asked for
   eh3d-vision diff BEFORE AFTER [--threshold V] [--min-area PX] [--max-changed F] [--mask FILE.pgm] [--format csv|json] [--output FILE] [--replace]   two pictures of the same size compared: how many pixels changed, how much, where and in how many regions; exit 1 when more than --max-changed of the pixels changed
   eh3d-vision orientation IMAGE [--expect-deg D] [--tolerance DEG] [--body-contrast V] [--mark-contrast V] [--min-mark-px N] [--mm-per-px V] [--format csv|json] [--output FILE] [--replace]   which way a part with a mark on it (the band of a diode, the dot of pin 1) is held: the direction from the middle of the part to the mark, the quarter of a turn it is nearest to and how far from it, and how far from the wanted direction; exit 1 when there is no mark, it is in the middle, or it points off the wanted direction (or off a quarter of a turn when none is asked for)
   eh3d-vision footprint IMAGE --pad-length MM --pad-width MM [--tolerance MM] [--count N] [--mm-per-px V] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   each pad of a picture judged on its own against the size of the design, with a tolerance in millimetres: one line per pad with the differences; exit 1 when a pad is off or the count is not the one asked for
@@ -138,6 +142,30 @@ Examples (the tests run these lines on small pictures of their own):
   eh3d-vision tape-locate tape.pgm --mm-per-px 0.05
   eh3d-vision calib-card --output card.svg
   eh3d-vision jpeg frame.jpg --output frame.pgm";
+
+/// `align` pairs by the order of the lines; says so when pairing by the places would take the board to a clearly smaller turn that fits at least as well.
+fn warn_if_places_say_otherwise(
+    design: &[(f64, f64)],
+    measured: &[(f64, f64)],
+    by_order: &Transform,
+    allow: bool,
+) {
+    let Ok(other) = pair_nearest(design, measured) else {
+        return;
+    };
+    if other == measured {
+        return;
+    }
+    let Ok(t) = fit(design, &other, allow) else {
+        return;
+    };
+    if t.theta_deg.abs() + 1.0 < by_order.theta_deg.abs() && t.rms_mm <= by_order.rms_mm + 1e-6 {
+        eprintln!(
+            "warning: the marks were paired by the order of the lines (turn {:+.2} degrees); paired by their places the turn is {:+.2} degrees. Check the order or use --pair-nearest",
+            by_order.theta_deg, t.theta_deg
+        );
+    }
+}
 
 /// The configuration file (the default values when there is none; a file that is wrong has already stopped the program in `main`).
 fn config() -> Config {
@@ -209,6 +237,8 @@ fn count(text: &str, what: &str) -> Result<usize, String> {
 
 /// What `offset` and `nozzle` read from their options and the configuration file before the picture is looked at.
 struct PickOptions {
+    /// `--ignore-cut`: judge the whole parts although others are cut by the edge.
+    ignore_cut: bool,
     parts: PartSettings,
     flatten_px: Option<usize>,
     mm_per_px: Option<f64>,
@@ -255,6 +285,7 @@ fn pick_options(cmd: &str, args: &mut Vec<String>, cfg: &Config) -> Result<PickO
     parts.max_area_px = cfg.part_max_area;
     parts.max_parts = cfg.max_parts;
     Ok(PickOptions {
+        ignore_cut: switch(args, "--ignore-cut"),
         parts,
         flatten_px,
         mm_per_px,
@@ -291,6 +322,28 @@ fn pick_inputs(cmd: &str, opts: &PickOptions, cfg: &Config) -> Result<(f64, Pack
     Ok((mm, body))
 }
 
+/// The picture of a file that parts are going to be measured from: checked first when `quality_check` is on (as it was taken, before the light is flattened).
+fn checked_picture(path: &str, cfg: &Config, flatten_px: Option<usize>) -> Result<Gray, String> {
+    let raw = picture(path, cfg, Some(0))?;
+    if cfg.quality_check {
+        quality::require_good(&raw, &cfg.quality_settings()).map_err(|e| format!("{path}: {e}"))?;
+    }
+    match flatten_px.unwrap_or(cfg.flatten_window) {
+        0 => Ok(raw),
+        window => flatten(&raw, window),
+    }
+}
+
+/// Refuses a number of parts that is not the one asked for.
+fn expect_count(found: usize, expected: Option<usize>) -> Result<(), String> {
+    match expected {
+        Some(n) if n != found => Err(format!(
+            "parts_count: {found} parts were found and {n} were expected"
+        )),
+        _ => Ok(()),
+    }
+}
+
 /// The parts of a picture of picked parts, in millimetres: the picture is read, checked when `quality_check` is on (as it was taken, before the light is flattened), measured and turned over
 /// left to right when the camera sees them mirrored.
 fn picked_parts(
@@ -299,15 +352,14 @@ fn picked_parts(
     opts: &PickOptions,
     mm_per_px: f64,
 ) -> Result<Vec<Part>, String> {
-    let raw = picture(path, cfg, Some(0))?;
-    if cfg.quality_check {
-        quality::require_good(&raw, &cfg.quality_settings()).map_err(|e| format!("{path}: {e}"))?;
+    let img = checked_picture(path, cfg, opts.flatten_px)?;
+    let (parts, cut) = measure_parts_cut(&img, &opts.parts, Scale { mm_per_px })?;
+    if cut > 0 {
+        if !opts.ignore_cut {
+            return Err(cut_note(cut));
+        }
+        eprintln!("{}", cut_note(cut));
     }
-    let img = match opts.flatten_px.unwrap_or(cfg.flatten_window) {
-        0 => raw,
-        window => flatten(&raw, window)?,
-    };
-    let parts = measure_parts(&img, &opts.parts, Scale { mm_per_px })?;
     Ok(if opts.mirror {
         mirror_parts(&parts)
     } else {
@@ -339,6 +391,9 @@ fn pads_run(
     settings.expected_pitch_mm = flag(args, "--expect-pitch")?
         .map(|v| num(&v, "--expect-pitch"))
         .transpose()?;
+    let expected_count = flag(args, "--count")?
+        .map(|v| count(&v, "--count"))
+        .transpose()?;
     finish(args, 1)?;
     let path = args.first().ok_or("pads needs an image")?;
     if mm_per_px <= 0.0 {
@@ -351,8 +406,12 @@ fn pads_run(
     s.min_area_px = cfg.part_min_area;
     s.max_area_px = cfg.part_max_area;
     s.max_parts = cfg.max_parts;
-    let img = picture(path, cfg, flatten_px)?;
-    let parts = measure_parts(&img, &s, Scale { mm_per_px })?;
+    let img = checked_picture(path, cfg, flatten_px)?;
+    let (parts, cut) = measure_parts_cut(&img, &s, Scale { mm_per_px })?;
+    if cut > 0 {
+        eprintln!("{}", cut_note(cut));
+    }
+    expect_count(parts.len(), expected_count)?;
     let row = measure_row(&parts, &settings)?;
     let note = format!(
         "{} pads, pitch {:.4} mm (from {:.4} to {:.4}), {:.4} mm off the row, row at {:+.2} degrees: {}",
@@ -523,8 +582,11 @@ fn footprint_run(
     s.min_area_px = cfg.part_min_area;
     s.max_area_px = cfg.part_max_area;
     s.max_parts = cfg.max_parts;
-    let img = picture(path, cfg, flatten_px)?;
-    let parts = measure_parts(&img, &s, Scale { mm_per_px })?;
+    let img = checked_picture(path, cfg, flatten_px)?;
+    let (parts, cut) = measure_parts_cut(&img, &s, Scale { mm_per_px })?;
+    if cut > 0 {
+        eprintln!("{}", cut_note(cut));
+    }
     let design = FootprintSettings {
         length_mm,
         width_mm,
@@ -977,14 +1039,17 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                     "--pair-nearest and --any-turn are two ways of pairing: give one".into(),
                 );
             }
+            let cfg = config();
+            // an option comes before vision.cfg, and vision.cfg before the factory value
+            let allow = allow || cfg.allow_scale;
             let max_rms = flag(&mut args, "--max-rms")?
                 .map(|v| num(&v, "--max-rms"))
                 .transpose()?
-                .unwrap_or(0.1);
+                .unwrap_or(cfg.max_rms);
             let max_stretch = flag(&mut args, "--max-stretch")?
                 .map(|v| num(&v, "--max-stretch"))
                 .transpose()?
-                .unwrap_or(0.01);
+                .unwrap_or(cfg.max_stretch);
             if !(max_rms.is_finite()
                 && max_rms >= 0.0
                 && max_stretch.is_finite()
@@ -1000,7 +1065,6 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             finish(&args, 2)?;
             let mut design = points(&args[0])?;
             let mut measured = points(&args[1])?;
-            let cfg = config();
             if any_turn || (cfg.pair_any_turn && !pair) {
                 // whatever the turn of the board: a mark that is missing or extra is left out of both lists, and is said on the error output
                 let settings = cfg.pair_settings();
@@ -1019,6 +1083,9 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 measured = pair_nearest(&design, &measured)?;
             }
             let t = fit(&design, &measured, allow)?;
+            if !(pair || any_turn || cfg.pair_any_turn) {
+                warn_if_places_say_otherwise(&design, &measured, &t, allow);
+            }
             println!(
                 "shift ({:+.4}, {:+.4}) mm, turn {:+.4} degrees, size {:.5}, residual {:.4} mm",
                 t.dx, t.dy, t.theta_deg, t.scale, t.rms_mm
@@ -1368,6 +1435,10 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 .unwrap_or(cfg.inspect_max_angle);
             let format = flag(&mut args, "--format")?.unwrap_or_else(|| "csv".to_string());
             let output = flag(&mut args, "--output")?;
+            let expected_count = flag(&mut args, "--count")?
+                .map(|v| count(&v, "--count"))
+                .transpose()?;
+            let ignore_cut = switch(&mut args, "--ignore-cut");
             finish(&args, 1)?;
             if !matches!(format.as_str(), "csv" | "json") {
                 return Err(format!("--format '{format}' is not csv or json"));
@@ -1397,8 +1468,8 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             s.min_area_px = cfg.part_min_area;
             s.max_area_px = cfg.part_max_area;
             s.max_parts = cfg.max_parts;
-            let img = picture(path, &cfg, flatten_px)?;
-            let parts = measure_parts(&img, &s, Scale { mm_per_px: mm })?;
+            let img = checked_picture(path, &cfg, flatten_px)?;
+            let (parts, cut) = measure_parts_cut(&img, &s, Scale { mm_per_px: mm })?;
             if parts.is_empty() {
                 return Err(
                     "no_parts: no part was found in the picture, so nothing was inspected".into(),
@@ -1413,11 +1484,17 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             deliver(&text, output, replace)?;
             let line = inspect_summary(&judged);
             eprintln!("{line}");
-            // a part that fails is an error for a script, after the verdicts are written
+            // a part that fails, is missing or was not looked at is an error for a script, after the verdicts are written
+            if cut > 0 && ignore_cut {
+                eprintln!("{}", cut_note(cut));
+            }
             if judged.iter().any(|j| !j.passes()) {
                 return Err(format!("some parts do not fit the package {}", body.name));
             }
-            Ok(())
+            if cut > 0 && !ignore_cut {
+                return Err(cut_note(cut));
+            }
+            expect_count(judged.len(), expected_count)
         }
         "lens" => {
             let mut settings = config().settings();
@@ -1737,9 +1814,12 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             s.min_area_px = cfg.part_min_area;
             s.max_area_px = cfg.part_max_area;
             s.max_parts = cfg.max_parts;
-            let img = picture(path, &cfg, flatten_px)?;
+            let img = checked_picture(path, &cfg, flatten_px)?;
             let scale = Scale { mm_per_px: mm };
-            let parts = measure_parts(&img, &s, scale)?;
+            let (parts, cut) = measure_parts_cut(&img, &s, scale)?;
+            if cut > 0 {
+                eprintln!("{}", cut_note(cut));
+            }
             let text = if format == "json" {
                 to_json(&parts, img.w, img.h, scale)
             } else {

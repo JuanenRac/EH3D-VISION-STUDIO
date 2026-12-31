@@ -13,7 +13,8 @@ use crate::image::Gray;
 use crate::job::{run as run_batch, BatchJob, BatchParams, Poll};
 use crate::lang::Msg;
 use crate::limit::write_text;
-use crate::measure::{measure_parts, to_csv, PartSettings};
+use crate::measure::{measure_parts_cut, to_csv, PartSettings};
+use crate::quality;
 use crate::report;
 use crate::ring::{find_rings, SizeClass};
 use crate::scale::{from_pitch, Scale};
@@ -239,15 +240,26 @@ impl Window {
             return false;
         };
         let settings = self.part_settings();
-        let result = self
-            .working()
-            .and_then(|gray| measure_parts(&gray, &settings, scale));
+        // the picture is checked as it was taken, before the light is flattened
+        let good = match (self.cfg.quality_check, self.image.as_ref()) {
+            (true, Some(img)) => {
+                quality::require_good(&img.gray, &self.cfg.quality_settings()).map(|_| ())
+            }
+            _ => Ok(()),
+        };
+        let result = good.and_then(|()| {
+            self.working()
+                .and_then(|gray| measure_parts_cut(&gray, &settings, scale))
+        });
+        self.forget_parts();
         match result {
-            Ok(parts) => {
-                self.status = Status::PartsFound(parts.len());
+            Ok((parts, cut)) => {
+                self.status = match cut {
+                    0 => Status::PartsFound(parts.len()),
+                    n => Status::CutParts(n),
+                };
                 self.parts = parts;
-                self.judged.clear();
-                self.judged_package = None;
+                self.parts_cut = cut;
                 true
             }
             Err(e) => {
@@ -478,6 +490,9 @@ impl Window {
             Ok(p) => {
                 self.scale = Some(p.scale);
                 self.alignment = None;
+                if self.cfg.mm_per_px <= 0.0 {
+                    self.forget_parts();
+                }
                 self.status = Status::PitchScaleSet {
                     mm_per_px: p.scale.mm_per_px,
                     marks: p.marks,

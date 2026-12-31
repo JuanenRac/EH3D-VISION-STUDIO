@@ -188,7 +188,7 @@ pub mod sim {
                 let (x, y) = self.truth.apply(mark);
                 frame.disc(
                     self.width as f64 / 2.0 + x / self.mm_per_px,
-                    self.height as f64 / 2.0 + y / self.mm_per_px,
+                    self.height as f64 / 2.0 - y / self.mm_per_px,
                     10.0,
                     30,
                 );
@@ -260,7 +260,7 @@ pub mod sim {
         let (cx, cy) = (frame.w as f64 / 2.0, frame.h as f64 / 2.0);
         let measured: Vec<(f64, f64)> = marks
             .iter()
-            .map(|m| ((m.x - cx) * mm_per_px, (m.y - cy) * mm_per_px))
+            .map(|m| ((m.x - cx) * mm_per_px, (cy - m.y) * mm_per_px))
             .collect();
         let paired = pair_nearest(design, &measured)?;
         let transform = fit(design, &paired, false)?;

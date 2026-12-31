@@ -696,3 +696,203 @@ fn the_help_lists_the_new_commands() {
         assert!(text.contains(word), "{word}");
     }
 }
+
+// verdicts that say "good" only when they are
+
+/// A light picture of 320 by 160 pixels with dark rectangles `(x0, y0, w, h)`.
+fn rectangles(dir: &Path, name: &str, spots: &[(usize, usize, usize, usize)]) {
+    let mut data = vec![220u8; 320 * 160];
+    for &(x0, y0, w, h) in spots {
+        for y in y0..y0 + h {
+            for x in x0..x0 + w {
+                data[y * 320 + x] = 30;
+            }
+        }
+    }
+    let mut bytes = b"P5\n320 160\n255\n".to_vec();
+    bytes.extend(data);
+    fs::write(dir.join(name), bytes).unwrap();
+}
+
+fn body_table(dir: &Path) {
+    fs::write(
+        dir.join("packages.csv"),
+        "package,body_long_mm,body_short_mm,tolerance_mm\n0805,2.0,1.25,0.15\n",
+    )
+    .unwrap();
+}
+
+/// `inspect` of a picture at 0.05 mm a pixel against the body of 0805.
+fn inspect(dir: &Path, picture: &str, extra: &[&str]) -> Output {
+    let mut args = vec![
+        "inspect",
+        picture,
+        "--package",
+        "0805",
+        "--table",
+        "packages.csv",
+        "--mm-per-px",
+        "0.05",
+    ];
+    args.extend_from_slice(extra);
+    run(dir, &args)
+}
+
+#[test]
+fn a_part_cut_by_the_edge_is_said_and_the_inspection_does_not_pass() {
+    let dir = scratch("cut");
+    body_table(&dir);
+    rectangles(&dir, "cut.pgm", &[(40, 50, 40, 25), (0, 100, 40, 25)]);
+    let o = inspect(&dir, "cut.pgm", &[]);
+    assert_eq!(o.status.code(), Some(1), "{}", err(&o));
+    assert!(err(&o).contains("cut by the edge"), "{}", err(&o));
+    let o = inspect(&dir, "cut.pgm", &["--ignore-cut"]);
+    assert!(o.status.success(), "{}", err(&o));
+    assert!(err(&o).contains("cut by the edge"), "{}", err(&o));
+    let o = run(&dir, &["measure", "cut.pgm", "--mm-per-px", "0.05"]);
+    assert!(o.status.success());
+    assert!(err(&o).contains("cut by the edge"), "{}", err(&o));
+    let o = run(
+        &dir,
+        &[
+            "offset",
+            "cut.pgm",
+            "--package",
+            "0805",
+            "--table",
+            "packages.csv",
+            "--mm-per-px",
+            "0.05",
+        ],
+    );
+    assert_eq!(o.status.code(), Some(1), "{}", out(&o));
+    assert!(err(&o).contains("cut by the edge"), "{}", err(&o));
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn inspect_and_pads_can_be_told_how_many_parts_there_must_be() {
+    let dir = scratch("count");
+    body_table(&dir);
+    rectangles(&dir, "one.pgm", &[(40, 50, 40, 25)]);
+    let o = inspect(&dir, "one.pgm", &["--count", "1"]);
+    assert!(o.status.success(), "{}", err(&o));
+    let o = inspect(&dir, "one.pgm", &["--count", "2"]);
+    assert_eq!(o.status.code(), Some(1), "{}", err(&o));
+    assert!(err(&o).contains("2 were expected"), "{}", err(&o));
+    rectangles(
+        &dir,
+        "row.pgm",
+        &[(40, 50, 20, 40), (80, 50, 20, 40), (120, 50, 20, 40)],
+    );
+    let base = ["pads", "row.pgm", "--mm-per-px", "0.05", "--count"];
+    let o = run(&dir, &[&base[..], &["3"]].concat());
+    assert!(o.status.success(), "{}", err(&o));
+    let o = run(&dir, &[&base[..], &["4"]].concat());
+    assert_eq!(o.status.code(), Some(1), "{}", err(&o));
+    assert!(err(&o).contains("4 were expected"), "{}", err(&o));
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn quality_check_refuses_a_poor_picture_in_every_command_that_measures() {
+    let dir = scratch("poor");
+    body_table(&dir);
+    rectangles(&dir, "one.pgm", &[(40, 50, 40, 25)]);
+    // the mean of the picture is about 216, so this asks for a brighter one
+    fs::write(
+        dir.join("vision.cfg"),
+        "quality_check = true\nquality_min_mean = 230\nquality_max_mean = 250\n",
+    )
+    .unwrap();
+    let measure = run(&dir, &["measure", "one.pgm", "--mm-per-px", "0.05"]);
+    let pads = run(&dir, &["pads", "one.pgm", "--mm-per-px", "0.05"]);
+    let footprint = run(
+        &dir,
+        &[
+            "footprint",
+            "one.pgm",
+            "--mm-per-px",
+            "0.05",
+            "--pad-length",
+            "2",
+            "--pad-width",
+            "1.25",
+        ],
+    );
+    for o in [measure, inspect(&dir, "one.pgm", &[]), pads, footprint] {
+        assert_eq!(o.status.code(), Some(1), "{}", out(&o));
+        assert!(err(&o).contains("poor_picture"), "{}", err(&o));
+    }
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+fn point_files(dir: &Path, design: &str, measured: &str) {
+    fs::write(dir.join("design.csv"), design).unwrap();
+    fs::write(dir.join("measured.csv"), measured).unwrap();
+}
+
+#[test]
+fn align_uses_the_limits_of_the_configuration_file() {
+    let dir = scratch("limits");
+    let args = ["align", "design.csv", "measured.csv"];
+    // one mark 0.1 mm away: inside the factory limit, outside the one of the file
+    point_files(
+        &dir,
+        "0,0\n50,0\n0,40\n50,40\n",
+        "0,0\n50.1,0\n0,40\n50,40\n",
+    );
+    assert!(run(&dir, &args).status.success());
+    fs::write(dir.join("vision.cfg"), "max_rms = 0.001\n").unwrap();
+    assert_eq!(run(&dir, &args).status.code(), Some(1));
+    // an option still comes before the file
+    let mut with_option = args.to_vec();
+    with_option.extend(["--max-rms", "0.1"]);
+    assert!(run(&dir, &with_option).status.success());
+    // a board 2 % bigger is accepted only when the file allows the size and that much of it
+    point_files(
+        &dir,
+        "0,0\n50,0\n0,40\n50,40\n",
+        "0,0\n51,0\n0,40.8\n51,40.8\n",
+    );
+    fs::write(
+        dir.join("vision.cfg"),
+        "allow_scale = true\nmax_stretch = 0.05\n",
+    )
+    .unwrap();
+    let o = run(&dir, &args);
+    assert!(o.status.success(), "{} {}", out(&o), err(&o));
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn align_by_the_order_of_the_lines_warns_when_the_places_say_otherwise() {
+    let dir = scratch("order");
+    point_files(&dir, "0,0\n80,60\n", "80,60\n0,0\n");
+    let o = run(&dir, &["align", "design.csv", "measured.csv"]);
+    assert!(o.status.success(), "{}", err(&o));
+    assert!(err(&o).contains("--pair-nearest"), "{}", err(&o));
+    point_files(&dir, "0,0\n80,60\n", "0,0\n80,60\n");
+    let o = run(&dir, &["align", "design.csv", "measured.csv"]);
+    assert!(!err(&o).contains("--pair-nearest"), "{}", err(&o));
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn pair_says_the_turn_and_the_shift_it_found_in_both_ways_of_pairing() {
+    let dir = scratch("pair_numbers");
+    point_files(&dir, "0,0\n50,0\n0,40\n", "1,1\n51,1\n1,41\n");
+    let args = ["pair", "design.csv", "measured.csv", "--json"];
+    let o = run(&dir, &args);
+    assert!(o.status.success(), "{}", err(&o));
+    let text = out(&o);
+    assert!(
+        text.contains("\"dx_mm\":1.0000") && text.contains("\"dy_mm\":1.0000"),
+        "{text}"
+    );
+    assert!(text.contains("\"mode\":\"nearest\""), "{text}");
+    fs::write(dir.join("vision.cfg"), "pair_any_turn = true\n").unwrap();
+    let o = run(&dir, &args);
+    assert!(out(&o).contains("\"mode\":\"any-turn\""), "{}", out(&o));
+    fs::remove_dir_all(&dir).unwrap();
+}
