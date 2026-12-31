@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 ### Before updating
 
+- **`align` pairs the marks with the design by their places,** not by the order of the lines of the two files. `--in-order` takes them as written (and warns when the places would give a smaller turn); `--pair-nearest` is still taken. The two files must hold the same number of points, and a board that is turned a lot needs `--any-turn`.
 - **A check that was not passed ends with the exit code 2** (it was 1). A script that tests for 1 to tell a refused board or part must test for 2. This covers every verdict: a part that fails, a poor picture, pictures that differ, a fit or a pairing that is refused, a mark that is not found, a light or a tape that is not good and a result that is refused after it was sent to the server. A command that could not be carried out (a file that cannot be read or written, a limit passed, a calibration that is refused) still ends with 1, and a wrong use still ends with 2.
 - **Finding nothing is a check that was not passed:** `find`, `rings`, `squares`, `crosses` and `correlate` with no result, and `batch` with no mark in any picture of the folder, end with 2 (they ended with 0). The output and the report are written as before.
 

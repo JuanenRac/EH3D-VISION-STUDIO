@@ -161,7 +161,7 @@ EH3D-VISION-STUDIO 是 EH3D Fabrication Suite 的一个程序。它以库和命�
 ```text
 eh3d-vision find (IMAGE | --camera) [--light] [--min-diam PX] [--max-diam PX] [--known-mm D] [--refine] [--undistort] [--flatten PX]   the round marks found (--known-mm gives millimetres, --refine the centre to a fraction of a pixel with a confidence, --undistort straightens the places with lens_k1 and lens_k2 of vision.cfg, --flatten takes uneven light out first; --camera takes the picture from the camera of capture_backend of vision.cfg instead of a file, and without --known-mm the millimetres come from mm_per_px)
 eh3d-vision camera (list | grab --output FILE.pgm) [--lang CODE] [--replace]   the cameras of capture_backend of vision.cfg, or one picture of the camera of capture_camera written to a file (auto is the camera of the system and needs a program built with the feature nokhwa; sim is the simulated camera and files a folder of pictures; no real camera has been tried)
-eh3d-vision align DESIGN.csv MEASURED.csv [--scale] [--pair-nearest] [--any-turn] [--isocam-args] [--max-rms 0.1] [--max-stretch 0.01]
+eh3d-vision align DESIGN.csv MEASURED.csv [--scale] [--in-order] [--any-turn] [--isocam-args] [--max-rms 0.1] [--max-stretch 0.01]
 eh3d-vision crosses IMAGE [--turned] [--light] [--min-size PX] [--max-size PX] [--flatten PX]   the cross-shaped marks found (plus signs; with --turned the arms may have any angle and the angle is printed)
 eh3d-vision inspect IMAGE --package NAME [--table FILE] [--mm-per-px V] [--tolerance MM] [--max-angle DEG] [--count N] [--ignore-cut] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   each part of a picture compared with the body of its package from a table (CSV with package, body_long_mm, body_short_mm), one verdict per part; exit 2 when a part fails
 eh3d-vision shots (--package NAME [--table FILE] | --body-long MM --body-short MM) --fov-w MM --fov-h MM [--overlap F] [--margin MM] [--output FILE] [--replace]   the places of the camera that cover a part bigger than its field (millimetres from the centre of the part), row after row, as CSV; no camera is needed
@@ -360,7 +360,7 @@ EH3D-VISION-STUDIO/
 
 **目前已知的限制**
 
-* 窗口尚未在屏幕上看过，因此绘制标记示例的操作也未经查看；除非设置 `pair_any_turn`（或使用 `align --any-turn`），“看、移动、再看”的循环按位置把标记与设计配对，旋转很大的电路板或缺失的标记在那里会被拒绝；命令行的 `align` 在没有 `--pair-nearest` 时按两个文件中行的顺序配对，当按位置配对会得到更小的旋转时发出警告。
+* 窗口尚未在屏幕上看过，因此绘制标记示例的操作也未经查看；除非设置 `pair_any_turn`（或使用 `align --any-turn`），“看、移动、再看”的循环按位置把标记与设计配对，旋转很大的电路板或缺失的标记在那里会被拒绝；命令行的 `align` 同样按位置配对；使用 `--in-order` 时按两个文件中行的顺序配对，当按位置配对会得到更小的旋转时发出警告。
 * 没有在机器上试过，也没有用大量真实文件验证过，也没有独立审查。
 * 它读取图像文件，实时相机只在模拟中工作（Windows、V4L2 和 libcamera 的后端只是骨架，没有在真实相机上运行过），只能找圆形、方形和十字形标记，只在测试绘制的图像上试过，没有用真实电路板的照片试过。零件的角度按矩形由其像素测得，因此不是矩形的零件得到的是其长轴的角度。 `find --camera` 和 `charuco guide` 在真实相机上要用的 `nokhwa` 特性后端能够编译，但从未打开过任何相机。
 * 服务器有一个 `vision` 插件，`server send fiducials|focus|blobs` 和 `server detect` 遵循它的约定；其他结果和机器的配置则保存为存储中的制品（结果用 `POST /api/v1/artifacts`，机器的配置用 `GET /api/v1/artifacts` 和 `GET /api/v1/artifacts/{id}`），名称和格式是自己的（`vision-<kind>.json`、`vision-<machine>.cfg`）；目前所有内容都只针对内存中的服务器和回环地址上的套接字进行测试，从未对真实服务器测试过，通过 mDNS 查找服务器（`server_mdns`）需要用 `--features mdns` 构建的程序，并且只用脚本化的解析器试过。

@@ -95,7 +95,7 @@ const HELP: &str = "eh3d-vision: fiducials in a camera image
 
   eh3d-vision find (IMAGE | --camera) [--light] [--min-diam PX] [--max-diam PX] [--known-mm D] [--refine] [--undistort] [--flatten PX]   the round marks found (--known-mm gives millimetres, --refine the centre to a fraction of a pixel with a confidence, --undistort straightens the places with lens_k1 and lens_k2 of vision.cfg, --flatten takes uneven light out first; --camera takes the picture from the camera of capture_backend of vision.cfg instead of a file, and without --known-mm the millimetres come from mm_per_px)
   eh3d-vision camera (list | grab --output FILE.pgm) [--lang CODE] [--replace]   the cameras of capture_backend of vision.cfg, or one picture of the camera of capture_camera written to a file (auto is the camera of the system and needs a program built with the feature nokhwa; sim is the simulated camera and files a folder of pictures; no real camera has been tried)
-  eh3d-vision align DESIGN.csv MEASURED.csv [--scale] [--pair-nearest] [--any-turn] [--isocam-args] [--max-rms 0.1] [--max-stretch 0.01]   the turn and the shift that put the board where it is (--any-turn, or pair_any_turn of vision.cfg, pairs the marks whatever the turn of the board, with a mark missing or an extra one)
+  eh3d-vision align DESIGN.csv MEASURED.csv [--scale] [--in-order] [--any-turn] [--isocam-args] [--max-rms 0.1] [--max-stretch 0.01]   the turn and the shift that put the board where it is; the marks are paired with the design by their places (--in-order: by the order of the lines of the two files; --any-turn, or pair_any_turn of vision.cfg, pairs the marks whatever the turn of the board, with a mark missing or an extra one)
   eh3d-vision measure IMAGE [--mm-per-px V] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   the parts of a picture: centre, turn, length, width and area in millimetres, as a CSV or JSON file
   eh3d-vision crosses IMAGE [--turned] [--light] [--min-size PX] [--max-size PX] [--flatten PX]   the cross-shaped marks found (plus signs; with --turned the arms may have any angle and the angle is printed)
   eh3d-vision offset IMAGE --package NAME [--table FILE] [--mm-per-px V] [--nozzle-x MM] [--nozzle-y MM] [--nominal-angle DEG] [--tolerance MM] [--max-offset MM] [--max-turn DEG] [--mirror] [--each] [--ignore-cut] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   where a picked part is held, from a picture of it taken from below (one part in it): its offset from the axis of the nozzle and its turn from the way it should be held, the correction that puts it right, its size against the body of the package; --mirror when the camera sees the part turned over left to right; --each takes every part of the picture (a tray) and writes a table of corrections, one row for each; exit 2 when a part is the wrong size, too far off or turned too much
@@ -144,7 +144,7 @@ Examples (the tests run these lines on small pictures of their own):
   eh3d-vision calib-card --output card.svg
   eh3d-vision jpeg frame.jpg --output frame.pgm";
 
-/// `align` pairs by the order of the lines; says so when pairing by the places would take the board to a clearly smaller turn that fits at least as well.
+/// `align --in-order` pairs by the order of the lines; says so when pairing by the places would take the board to a clearly smaller turn that fits at least as well.
 fn warn_if_places_say_otherwise(
     design: &[(f64, f64)],
     measured: &[(f64, f64)],
@@ -162,7 +162,7 @@ fn warn_if_places_say_otherwise(
     };
     if t.theta_deg.abs() + 1.0 < by_order.theta_deg.abs() && t.rms_mm <= by_order.rms_mm + 1e-6 {
         eprintln!(
-            "warning: the marks were paired by the order of the lines (turn {:+.2} degrees); paired by their places the turn is {:+.2} degrees. Check the order or use --pair-nearest",
+            "warning: the marks were paired by the order of the lines (turn {:+.2} degrees); paired by their places the turn is {:+.2} degrees. Check the order or leave out --in-order",
             by_order.theta_deg, t.theta_deg
         );
     }
@@ -1091,11 +1091,14 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
         "align" => {
             let allow = switch(&mut args, "--scale");
             let isocam_args = switch(&mut args, "--isocam-args");
+            // pairing by place is what is done unless the order of the lines is asked for; --pair-nearest names it
             let pair = switch(&mut args, "--pair-nearest");
+            let in_order = switch(&mut args, "--in-order");
             let any_turn = switch(&mut args, "--any-turn");
-            if pair && any_turn {
+            if usize::from(pair) + usize::from(in_order) + usize::from(any_turn) > 1 {
                 return Err(
-                    "--pair-nearest and --any-turn are two ways of pairing: give one".into(),
+                    "--pair-nearest, --in-order and --any-turn are three ways of pairing: give one"
+                        .into(),
                 );
             }
             let cfg = config();
@@ -1124,7 +1127,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             finish(&args, 2)?;
             let mut design = points(&args[0])?;
             let mut measured = points(&args[1])?;
-            if any_turn || (cfg.pair_any_turn && !pair) {
+            if any_turn || (cfg.pair_any_turn && !pair && !in_order) {
                 // whatever the turn of the board: a mark that is missing or extra is left out of both lists, and is said on the error output
                 let settings = cfg.pair_settings();
                 let p = pair_turned(&design, &measured, &settings).map_err(|e| {
@@ -1147,12 +1150,12 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                     );
                 }
                 (design, measured) = p.points(&design, &measured);
-            } else if pair {
+            } else if !in_order {
                 // the measured marks in any order: each design mark takes the nearest one
                 measured = pair_nearest(&design, &measured)?;
             }
             let t = fit(&design, &measured, allow)?;
-            if !(pair || any_turn || cfg.pair_any_turn) {
+            if in_order {
                 warn_if_places_say_otherwise(&design, &measured, &t, allow);
             }
             println!(

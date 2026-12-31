@@ -3,7 +3,7 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
-//! `align --pair-nearest` takes the measured marks in any order.
+//! `align` pairs the measured marks with the design by their places, so they may be in any order; `--in-order` takes them as written.
 
 use std::process::Command;
 
@@ -27,11 +27,14 @@ fn align(tag: &str, extra: &[&str], design: &str, measured: &str) -> (bool, Stri
 }
 
 #[test]
-fn marks_in_another_order_are_paired_only_when_asked() {
+fn marks_in_another_order_are_paired_by_their_places() {
     let design = "0,0\n50,0\n0,40\n50,40\n";
     // the same marks, shifted by 1 mm, written in another order
     let shuffled = "51,41\n1,1\n51,1\n1,41\n";
     let (ok, text) = align("plain", &[], design, shuffled);
+    assert!(ok, "{text}");
+    assert!(text.contains("shift (+1.0000, +1.0000) mm"), "{text}");
+    let (ok, text) = align("written", &["--in-order"], design, shuffled);
     assert!(!ok, "rows paired as written cannot fit: {text}");
     let (ok, text) = align(
         "pair",

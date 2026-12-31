@@ -161,7 +161,7 @@ EH3D-VISION-STUDIO は EH3D Fabrication Suite のプログラムの一つです�
 ```text
 eh3d-vision find (IMAGE | --camera) [--light] [--min-diam PX] [--max-diam PX] [--known-mm D] [--refine] [--undistort] [--flatten PX]   the round marks found (--known-mm gives millimetres, --refine the centre to a fraction of a pixel with a confidence, --undistort straightens the places with lens_k1 and lens_k2 of vision.cfg, --flatten takes uneven light out first; --camera takes the picture from the camera of capture_backend of vision.cfg instead of a file, and without --known-mm the millimetres come from mm_per_px)
 eh3d-vision camera (list | grab --output FILE.pgm) [--lang CODE] [--replace]   the cameras of capture_backend of vision.cfg, or one picture of the camera of capture_camera written to a file (auto is the camera of the system and needs a program built with the feature nokhwa; sim is the simulated camera and files a folder of pictures; no real camera has been tried)
-eh3d-vision align DESIGN.csv MEASURED.csv [--scale] [--pair-nearest] [--any-turn] [--isocam-args] [--max-rms 0.1] [--max-stretch 0.01]
+eh3d-vision align DESIGN.csv MEASURED.csv [--scale] [--in-order] [--any-turn] [--isocam-args] [--max-rms 0.1] [--max-stretch 0.01]
 eh3d-vision crosses IMAGE [--turned] [--light] [--min-size PX] [--max-size PX] [--flatten PX]   the cross-shaped marks found (plus signs; with --turned the arms may have any angle and the angle is printed)
 eh3d-vision inspect IMAGE --package NAME [--table FILE] [--mm-per-px V] [--tolerance MM] [--max-angle DEG] [--count N] [--ignore-cut] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   each part of a picture compared with the body of its package from a table (CSV with package, body_long_mm, body_short_mm), one verdict per part; exit 2 when a part fails
 eh3d-vision shots (--package NAME [--table FILE] | --body-long MM --body-short MM) --fov-w MM --fov-h MM [--overlap F] [--margin MM] [--output FILE] [--replace]   the places of the camera that cover a part bigger than its field (millimetres from the centre of the part), row after row, as CSV; no camera is needed
@@ -360,7 +360,7 @@ EH3D-VISION-STUDIO/
 
 **現時点で分かっている制限**
 
-* ウィンドウはまだ画面で確認していないため、マークの例を描く操作も未確認です。`pair_any_turn`（または `align --any-turn`）を指定しない限り、見て・動かし・もう一度見るループはマークを位置で設計と対応付けるため、大きく回転した基板や欠けたマークは拒否されます。コマンドラインの `align` は `--pair-nearest` がない限り 2 つのファイルの行の順で対応付け、位置で対応付けると回転が小さくなる場合は警告します。
+* ウィンドウはまだ画面で確認していないため、マークの例を描く操作も未確認です。`pair_any_turn`（または `align --any-turn`）を指定しない限り、見て・動かし・もう一度見るループはマークを位置で設計と対応付けるため、大きく回転した基板や欠けたマークは拒否されます。コマンドラインの `align` も位置で対応付けます。`--in-order` を指定すると 2 つのファイルの行の順で対応付け、位置で対応付けると回転が小さくなる場合は警告します。
 * 機械でも実際のファイルの集まりでも試しておらず、独立したレビューも受けていません。
 * 読むのは画像ファイルで、ライブカメラは模擬でのみ動き（Windows、V4L2、libcamera のバックエンドは実機で試していない骨組み）、見つけるのは丸いマーク、四角いマーク、十字形のマークだけで、テストが描いた画像で試しただけで、実際の基板の写真では試していません。部品の回転はその画素から長方形として測るため、長方形でない部品には長軸の回転が与えられます。 実カメラで `find --camera` と `charuco guide` が使う機能 `nokhwa` のバックエンドは、コンパイルされていますが、カメラを開いたことは一度もありません。
 * サーバーには `vision` プラグインがあり、`server send fiducials|focus|blobs` と `server detect` はその規約に従います。それ以外の結果と機械の設定は、ストアのアーティファクト（結果は `POST /api/v1/artifacts`、機械の設定は `GET /api/v1/artifacts` と `GET /api/v1/artifacts/{id}`）として、独自の名前と形式（`vision-<kind>.json`、`vision-<machine>.cfg`）で保存します。現時点ではすべて、メモリ上のサーバーとループバックのソケットに対してのみテストしており、本物のサーバーでは試していません。mDNS によるサーバー検索（`server_mdns`）には `--features mdns` でビルドしたプログラムが必要で、台本どおりに動くリゾルバーでしか試していません。
