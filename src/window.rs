@@ -562,6 +562,7 @@ fn field_text(cfg: &Config, key: &str) -> String {
         "diff_threshold" => cfg.diff_threshold.to_string(),
         "diff_min_area" => cfg.diff_min_area.to_string(),
         "diff_max_changed" => cfg.diff_max_changed.to_string(),
+        "diff_fail_region_px" => cfg.diff_fail_region_px.to_string(),
         "edge_step_px" => cfg.edge_step_px.to_string(),
         "edge_max_uncertainty_px" => cfg.edge_max_uncertainty_px.to_string(),
         "train_turn_max_deg" => cfg.train_turn_max_deg.to_string(),
@@ -729,6 +730,7 @@ impl Window {
             ("diff_threshold", Msg::DiffThreshold, Section::Diff),
             ("diff_min_area", Msg::DiffMinArea, Section::Diff),
             ("diff_max_changed", Msg::DiffMaxChanged, Section::Diff),
+            ("diff_fail_region_px", Msg::DiffFailRegion, Section::Diff),
             ("edge_step_px", Msg::EdgeStep, Section::Edge),
             (
                 "edge_max_uncertainty_px",

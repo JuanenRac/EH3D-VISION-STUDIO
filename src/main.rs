@@ -31,6 +31,7 @@ use eh3d_vision_studio::correlate::{correlate, to_csv as correlate_csv};
 use eh3d_vision_studio::cross::{find_crosses, CrossSettings};
 use eh3d_vision_studio::diff::{
     compare as diff_compare, mask as diff_mask, to_csv as diff_csv, to_json as diff_json,
+    DiffSettings,
 };
 use eh3d_vision_studio::discovery::candidates;
 use eh3d_vision_studio::edge::{
@@ -110,14 +111,14 @@ const HELP: &str = "eh3d-vision: fiducials in a camera image
   eh3d-vision correlate IMAGE [--diameter PX] [--min-score S] [--light] [--flatten PX]   the round marks found by sliding a disc of that diameter over the picture and working out the correlation at every place (a mark that the search by threshold loses on uneven light), with the place to a fraction of a pixel and the score
   eh3d-vision rectify IMAGE --corners X1,Y1,X2,Y2,X3,Y3,X4,Y4 --output FILE.pgm [--size WxH] [--fill V] [--replace]   the picture drawn again as seen from straight above, from the four corners of a rectangle in it (top left, top right, bottom right, bottom left, in pixels)
   eh3d-vision pads IMAGE [--mm-per-px V] [--expect-pitch MM] [--count N] [--tolerance F] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   a row of pads: the pitch, how much it varies, how far the pads lie from the row and their size; exit 1 when the pitch varies, a pad is off the row or the pitch is not the one asked for
-  eh3d-vision diff BEFORE AFTER [--threshold V] [--min-area PX] [--max-changed F] [--mask FILE.pgm] [--format csv|json] [--output FILE] [--replace]   two pictures of the same size compared: how many pixels changed, how much, where and in how many regions; exit 1 when more than --max-changed of the pixels changed
+  eh3d-vision diff BEFORE AFTER [--threshold V] [--min-area PX] [--max-changed F] [--fail-region PX] [--mask FILE.pgm] [--format csv|json] [--output FILE] [--replace]   two pictures of the same size compared: how many pixels changed, how much, where and in how many regions; exit 1 when more than --max-changed of the pixels changed, or when one region has as many pixels as a square of side --fail-region (diff_fail_region_px, 40; 0 = off)
   eh3d-vision orientation IMAGE [--expect-deg D] [--tolerance DEG] [--body-contrast V] [--mark-contrast V] [--min-mark-px N] [--mm-per-px V] [--format csv|json] [--output FILE] [--replace]   which way a part with a mark on it (the band of a diode, the dot of pin 1) is held: the direction from the middle of the part to the mark, the quarter of a turn it is nearest to and how far from it, and how far from the wanted direction; exit 1 when there is no mark, it is in the middle, or it points off the wanted direction (or off a quarter of a turn when none is asked for)
   eh3d-vision footprint IMAGE --pad-length MM --pad-width MM [--tolerance MM] [--count N] [--mm-per-px V] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   each pad of a picture judged on its own against the size of the design, with a tolerance in millimetres: one line per pad with the differences; exit 1 when a pad is off or the count is not the one asked for
   eh3d-vision sharpmap IMAGE [--cells N] [--min-share F] [--heat FILE.pgm] [--format csv|json] [--output FILE] [--replace]   a map of where the picture is sharp: a grid of cells with the sharpness of each, the weak ones, the tilt along x and y and (with --heat) a picture of the map; exit 1 when a cell is much less sharp than the median
   eh3d-vision board IMAGE [--square-mm D] [--pitch-mm D] [--max-aspect F] [--max-spread F] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--report FILE.txt] [--replace]   the millimetres of a pixel from a board of squares (D is the side or the distance between centres), along x, along y and from the side, with a report; exit 1 when the pixels are not square, the distances between neighbours differ or the side and the pitch do not agree
   eh3d-vision edge IMAGE --from X,Y --to X,Y [--step PX] [--max-uncertainty PX] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   where an edge is, to a fraction of a pixel, along a line laid across it (from a point on one side to a point on the other, both inside the picture), with the uncertainty of the position (one standard deviation, from the noise of the two flat grounds and the slope of the edge), the contrast and the width of the transition; exit 1 when the uncertainty is above the limit
   eh3d-vision histogram IMAGE [--bins N] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   the histogram of the grey levels in 8 to 256 groups and the thresholds that Otsu, isodata and the triangle method pick, how much of the variance two groups explain and whether the three agree (the value for `threshold` of vision.cfg when the automatic one is not good)
-  eh3d-vision refcheck REFERENCE PICTURE [--tolerance MASK.pgm] [--threshold V] [--min-area PX] [--max-changed F] [--map FILE.pgm] [--format csv|json] [--output FILE] [--replace]   a picture compared with a reference of the same size through a mask of tolerance (a mask pixel at 0 keeps the general threshold, 1 to 254 allows that many levels more, 255 is not looked at): the pixels outside the tolerance, how much they pass it, in how many regions and where; --map writes them as a picture; exit 1 when the share is above the limit
+  eh3d-vision refcheck REFERENCE PICTURE [--tolerance MASK.pgm] [--threshold V] [--min-area PX] [--max-changed F] [--fail-region PX] [--map FILE.pgm] [--format csv|json] [--output FILE] [--replace]   a picture compared with a reference of the same size through a mask of tolerance (a mask pixel at 0 keeps the general threshold, 1 to 254 allows that many levels more, 255 is not looked at): the pixels outside the tolerance, how much they pass it, in how many regions and where; --map writes them as a picture; exit 1 when the share is above the limit, or when one region has as many pixels as a square of side --fail-region (diff_fail_region_px, 40; 0 = off)
   eh3d-vision charuco card [--lang CODE] [--output FILE.svg] [--replace]   the board of calibration (squares and markers, calib_squares_x, calib_squares_y, calib_square_mm and calib_marker_seed of vision.cfg) as a drawing in millimetres to print at 100 %, with the guide in the language
   eh3d-vision charuco calibrate IMAGE [--check-mm D] [--allow-unchecked] [--output FILE.cal] [--replace]   the calibration of the camera from a picture of that board: the markers are read, the corners found, the map from pixels to millimetres fitted three ways and refused when the residual, the gap between the methods or the distance D measured with a ruler between the two outer corners of a row (calib_check_mm) do not hold; without D the calibration is refused unless --allow-unchecked or calib_allow_unchecked
   eh3d-vision charuco guide [--check-mm D] [--allow-unchecked] [--output FILE.cal] [--lang CODE] [--replace]   the same calibration step by step with the camera of vision.cfg (with capture_backend = sim the board is put in front of the simulated camera, and the result is not valid for a real one)
@@ -449,6 +450,13 @@ fn pads_run(
     Ok((text, row.passes(), note))
 }
 
+/// What the line of `diff` and `refcheck` says about the largest region and the size from which one fails them; nothing when that rule is off.
+fn region_note(largest_px: u64, s: &DiffSettings) -> String {
+    s.fail_area().map_or_else(String::new, |area| {
+        format!(" (the largest of {largest_px} pixels, {area} or more fail)")
+    })
+}
+
 /// What `diff` and `server send diff` do: the two pictures are compared. The text, whether they count as the same and a line for the error output. `--mask` writes the picture of the changes.
 fn diff_run(
     args: &mut Vec<String>,
@@ -467,6 +475,9 @@ fn diff_run(
     if let Some(v) = flag(args, "--max-changed")? {
         s.max_changed = num(&v, "--max-changed")?;
     }
+    if let Some(v) = flag(args, "--fail-region")? {
+        s.fail_side = count(&v, "--fail-region")?;
+    }
     let mask_file = flag(args, "--mask")?;
     finish(args, 2)?;
     let (before, after) = match (args.first(), args.get(1)) {
@@ -480,11 +491,12 @@ fn diff_run(
         write_bytes(Path::new(&file), &to_pgm(&diff_mask(&a, &b, &s)?), replace)?;
     }
     let note = format!(
-        "{} of {} pixels changed ({:.3} percent), {} regions, the largest difference {} levels: {}",
+        "{} of {} pixels changed ({:.3} percent), {} regions{}, the largest difference {} levels: {}",
         d.changed_px,
         d.total_px,
         d.changed_share * 100.0,
         d.regions,
+        region_note(d.largest_px, &s),
         d.max_abs,
         if d.same { "the same" } else { "changed" }
     );
@@ -792,6 +804,9 @@ fn refcheck_run(
     if let Some(v) = flag(args, "--max-changed")? {
         s.max_changed = num(&v, "--max-changed")?;
     }
+    if let Some(v) = flag(args, "--fail-region")? {
+        s.fail_side = count(&v, "--fail-region")?;
+    }
     let tolerance = flag(args, "--tolerance")?;
     let map_file = flag(args, "--map")?;
     finish(args, 2)?;
@@ -809,12 +824,13 @@ fn refcheck_run(
         write_bytes(Path::new(&file), &to_pgm(&map), replace)?;
     }
     let note = format!(
-        "{} of {} pixels looked at are outside the tolerance ({:.3} percent; {} left out by the mask), {} regions, the farthest {} levels over: {}",
+        "{} of {} pixels looked at are outside the tolerance ({:.3} percent; {} left out by the mask), {} regions{}, the farthest {} levels over: {}",
         c.outside_px,
         c.checked_px,
         c.outside_share * 100.0,
         c.ignored_px,
         c.regions,
+        region_note(c.largest_px, &s),
         c.max_excess,
         if c.same { "the same" } else { "different" }
     );

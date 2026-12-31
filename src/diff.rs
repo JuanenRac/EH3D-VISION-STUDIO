@@ -30,6 +30,16 @@ pub struct DiffSettings {
     pub min_area: u64,
     /// The largest share of the pixels that may be changed for the pictures to count as the same (0 to 1).
     pub max_changed: f64,
+    /// One region of changes with as many pixels as a square of this side, or more, makes the pictures not the same whatever the share (0: no such rule).
+    pub fail_side: usize,
+}
+
+impl DiffSettings {
+    /// The pixels from which one region of changes is enough to say that the pictures are not the same; `None` when the rule is off.
+    pub fn fail_area(&self) -> Option<u64> {
+        let side = self.fail_side as u64;
+        (side > 0).then(|| side.saturating_mul(side))
+    }
 }
 
 impl Default for DiffSettings {
@@ -38,6 +48,7 @@ impl Default for DiffSettings {
             threshold: 25,
             min_area: 4,
             max_changed: 0.01,
+            fail_side: 40,
         }
     }
 }
@@ -54,9 +65,11 @@ pub struct Diff {
     pub max_abs: u8,
     /// How many regions of at least `min_area` changed pixels (four neighbours) there are.
     pub regions: usize,
+    /// The pixels of the largest of those regions, or of one that reaches [`DiffSettings::fail_area`]; 0 when there is none.
+    pub largest_px: u64,
     /// The box around every changed pixel, `(x0, y0, x1, y1)` with both corners included; `None` when nothing changed.
     pub bbox: Option<(usize, usize, usize, usize)>,
-    /// Whether the share of changed pixels is within `max_changed`.
+    /// Whether the share of changed pixels is within `max_changed` and no region reaches [`DiffSettings::fail_area`].
     pub same: bool,
 }
 
@@ -92,6 +105,20 @@ pub fn mask(a: &Gray, b: &Gray, s: &DiffSettings) -> Result<Gray, String> {
     Gray::new(a.w, a.h, data)
 }
 
+/// How many regions of at least `min_area` set pixels the map has and the pixels of the largest one. A region that reaches the fail area is seen also when
+/// `min_area` is above it.
+pub(crate) fn regions_of(map: &Gray, s: &DiffSettings) -> Result<(usize, u64), String> {
+    let least = s.fail_area().map_or(s.min_area, |a| a.min(s.min_area));
+    let found = blobs(map, &|v| v > 0, least, u64::MAX, MAX_REGIONS)?;
+    let counted = found.iter().filter(|b| b.n >= s.min_area).count();
+    Ok((counted, found.iter().map(|b| b.n).max().unwrap_or(0)))
+}
+
+/// Whether the largest region of changes is too large for the pictures to count as the same.
+pub(crate) fn too_large(largest_px: u64, s: &DiffSettings) -> bool {
+    s.fail_area().is_some_and(|a| largest_px >= a)
+}
+
 /// The comparison of two pictures of the same size.
 pub fn compare(a: &Gray, b: &Gray, s: &DiffSettings) -> Result<Diff, String> {
     let changes = mask(a, b, s)?;
@@ -116,10 +143,10 @@ pub fn compare(a: &Gray, b: &Gray, s: &DiffSettings) -> Result<Diff, String> {
             Some((x0, y0, x1, y1)) => (x0.min(x), y0.min(y), x1.max(x), y1.max(y)),
         });
     }
-    let regions = if changed_px == 0 {
-        0
+    let (regions, largest_px) = if changed_px == 0 {
+        (0, 0)
     } else {
-        blobs(&changes, &|v| v > 0, s.min_area, u64::MAX, MAX_REGIONS)?.len()
+        regions_of(&changes, s)?
     };
     let changed_share = changed_px as f64 / total_px as f64;
     Ok(Diff {
@@ -129,8 +156,9 @@ pub fn compare(a: &Gray, b: &Gray, s: &DiffSettings) -> Result<Diff, String> {
         mean_abs: sum as f64 / total_px as f64,
         max_abs,
         regions,
+        largest_px,
         bbox,
-        same: changed_share <= s.max_changed,
+        same: changed_share <= s.max_changed && !too_large(largest_px, s),
     })
 }
 

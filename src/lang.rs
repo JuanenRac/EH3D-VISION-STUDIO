@@ -2593,6 +2593,16 @@ messages! {
         "变化比例上限（0-1）",
         "Maior proporção alterada (0-1)",
     ],
+    DiffFailRegion => [
+        "Region that fails (side, px; 0 = off)",
+        "Zona que hace fallar (lado, px; 0 = no)",
+        "Fehlerzone (Seite, px; 0 = aus)",
+        "Zone qui fait échouer (côté, px ; 0 = non)",
+        "Zona che fa fallire (lato, px; 0 = no)",
+        "不合格となる領域（一辺 px、0＝無効）",
+        "判为不合格的区域（边长 px，0＝关闭）",
+        "Zona que faz falhar (lado, px; 0 = não)",
+    ],
     OpenOtherTitle => [
         "Open the other picture",
         "Abrir la otra imagen",

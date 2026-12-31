@@ -10,9 +10,9 @@
 //! The mask is a picture of the same size, read like this: a pixel of the mask at 0 is held to the general tolerance (`diff_threshold`), a pixel from 1 to 254 is allowed that many grey
 //! levels more, and a pixel at 255 is not looked at. Without a mask every pixel is held to the general tolerance.
 
-use crate::diff::DiffSettings;
+use crate::diff::{regions_of, too_large, DiffSettings};
 use crate::image::Gray;
-use crate::measure::{blobs, fixed};
+use crate::measure::fixed;
 
 /// The name of the format and its version, in the JSON file.
 pub const FORMAT: &str = "eh3d-vision-reference";
@@ -42,9 +42,11 @@ pub struct RefCheck {
     pub max_excess: u8,
     /// How many regions of at least `min_area` pixels outside the tolerance there are (four neighbours).
     pub regions: usize,
+    /// The pixels of the largest of those regions, or of one that reaches the fail area; 0 when there is none.
+    pub largest_px: u64,
     /// The box around every pixel outside the tolerance, `(x0, y0, x1, y1)` with both corners included; `None` when there is none.
     pub bbox: Option<(usize, usize, usize, usize)>,
-    /// Whether the share outside the tolerance is within `max_changed` of the settings.
+    /// Whether the share outside the tolerance is within `max_changed` of the settings and no region reaches their fail area.
     pub same: bool,
 }
 
@@ -111,10 +113,10 @@ pub fn map(
         ));
     }
     let map = Gray::new(reference.w, reference.h, out)?;
-    let regions = if outside == 0 {
-        0
+    let (regions, largest_px) = if outside == 0 {
+        (0, 0)
     } else {
-        blobs(&map, &|v| v > 0, s.min_area, u64::MAX, MAX_REGIONS)?.len()
+        regions_of(&map, s)?
     };
     let outside_share = outside as f64 / checked as f64;
     Ok((
@@ -131,8 +133,9 @@ pub fn map(
             },
             max_excess,
             regions,
+            largest_px,
             bbox,
-            same: outside_share <= s.max_changed,
+            same: outside_share <= s.max_changed && !too_large(largest_px, s),
         },
     ))
 }
@@ -220,6 +223,7 @@ mod tests {
             threshold: 20,
             min_area: 4,
             max_changed: 0.01,
+            fail_side: 40,
         }
     }
 

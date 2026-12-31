@@ -144,6 +144,7 @@ fn two_pictures_are_compared_without_a_panic_and_the_numbers_make_sense() {
             threshold: rng.below(255) as u8,
             min_area: rng.below(6) + 1,
             max_changed: unit(&mut rng),
+            fail_side: 0,
         };
         let ctx = format!("seed {:#x}, round {round}", SEED + 1);
         match compare(&a, &b, &s) {
