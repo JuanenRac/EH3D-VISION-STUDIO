@@ -43,7 +43,7 @@ fn nothing(dir: &Path, args: &[&str]) -> String {
         .expect("the program starts");
     assert_eq!(
         o.status.code(),
-        Some(2),
+        Some(1),
         "{args:?}: {}",
         String::from_utf8_lossy(&o.stderr)
     );

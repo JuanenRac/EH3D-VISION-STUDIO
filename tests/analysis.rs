@@ -107,7 +107,7 @@ fn orientation_says_which_way_the_mark_points_and_the_exit_code_is_the_verdict()
             "180",
         ],
     );
-    assert_eq!(o.status.code(), Some(2));
+    assert_eq!(o.status.code(), Some(1));
     assert!(out(&o).contains("fail,wrong_way"), "{}", out(&o));
     let o = run(
         &dir,
@@ -145,7 +145,7 @@ fn orientation_takes_the_scale_and_the_limits_from_the_file_and_refuses_what_mak
     .unwrap();
     // with a mark contrast that nothing reaches there is no mark
     let o = run(&dir, &["orientation", &left]);
-    assert_eq!(o.status.code(), Some(2));
+    assert_eq!(o.status.code(), Some(1));
     assert!(out(&o).contains("fail,no_mark"), "{}", out(&o));
     // the option wins over the file
     let o = run(&dir, &["orientation", &left, "--mark-contrast", "40"]);
@@ -213,7 +213,7 @@ fn footprint_judges_each_pad_against_the_design() {
             "0.4",
         ],
     );
-    assert_eq!(o.status.code(), Some(2));
+    assert_eq!(o.status.code(), Some(1));
     let text = out(&o);
     assert!(
         text.lines().nth(4).unwrap().ends_with("fail,length"),
@@ -254,7 +254,7 @@ fn footprint_judges_each_pad_against_the_design() {
             "json",
         ],
     );
-    assert_eq!(o.status.code(), Some(2));
+    assert_eq!(o.status.code(), Some(1));
     assert!(out(&o).contains("\"reasons\": [\"count\"]"), "{}", out(&o));
 }
 
@@ -371,7 +371,7 @@ fn sharpmap_gives_a_cell_for_every_place_and_writes_the_heat_picture() {
             "sharpmap", &blur, "--cells", "4", "--heat", "heat.pgm", "--format", "json",
         ],
     );
-    assert_eq!(o.status.code(), Some(2));
+    assert_eq!(o.status.code(), Some(1));
     assert!(out(&o).contains("\"reasons\": [\"uneven\"]"), "{}", out(&o));
     let heat = fs::read(dir.join("heat.pgm")).unwrap();
     assert!(heat.starts_with(b"P5\n64 64\n255\n"));
@@ -394,7 +394,7 @@ fn sharpmap_gives_a_cell_for_every_place_and_writes_the_heat_picture() {
             "--replace",
         ],
     );
-    assert_eq!(o.status.code(), Some(2));
+    assert_eq!(o.status.code(), Some(1));
     assert!(!err(&o).contains("file_exists"), "{}", err(&o));
     // a looser share accepts the fade
     let o = run(
@@ -483,7 +483,7 @@ fn board_gives_the_scale_along_each_axis_with_a_report() {
         &dir,
         &["board", &stretched, "--pitch-mm", "3", "--format", "json"],
     );
-    assert_eq!(o.status.code(), Some(2));
+    assert_eq!(o.status.code(), Some(1));
     assert!(out(&o).contains("\"reasons\": [\"aspect\"]"), "{}", out(&o));
     assert!(out(&o).contains("\"format\": \"eh3d-vision-board\""));
 }

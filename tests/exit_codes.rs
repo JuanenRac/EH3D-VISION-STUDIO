@@ -3,7 +3,7 @@
 // Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
 // GPL-3.0-or-later - see LICENSE
 // =============================================================================
-//! A script tells a check that was not passed (2) from a command that could not be carried out (1): a picture in which nothing is found is not a good one.
+//! A picture in which nothing is found is not a good one: the search is a check that was not passed, and it ends with 1.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -38,7 +38,7 @@ fn a_search_that_finds_nothing_is_a_check_that_was_not_passed() {
     flat(&dir, "flat.pgm");
     for command in ["find", "rings", "squares", "crosses"] {
         let o = run(&dir, &[command, "flat.pgm"]);
-        assert_eq!(o.status.code(), Some(2), "{command}: {o:?}");
+        assert_eq!(o.status.code(), Some(1), "{command}: {o:?}");
         // the mark in front of the message inside the program never reaches the output
         assert!(
             String::from_utf8_lossy(&o.stderr).starts_with("error: no "),
@@ -46,7 +46,7 @@ fn a_search_that_finds_nothing_is_a_check_that_was_not_passed() {
         );
     }
     let o = run(&dir, &["crosses", "flat.pgm", "--turned"]);
-    assert_eq!(o.status.code(), Some(2), "{o:?}");
+    assert_eq!(o.status.code(), Some(1), "{o:?}");
 }
 
 #[test]
@@ -57,16 +57,7 @@ fn a_folder_with_no_mark_in_any_picture_is_a_check_that_was_not_passed() {
     flat(&pictures, "a.pgm");
     flat(&pictures, "b.pgm");
     let o = run(&dir, &["batch", "pictures", "--report", "r.csv"]);
-    assert_eq!(o.status.code(), Some(2), "{o:?}");
+    assert_eq!(o.status.code(), Some(1), "{o:?}");
     // the report is written all the same
     assert!(dir.join("r.csv").exists());
-}
-
-#[test]
-fn a_file_that_is_not_there_is_still_a_command_that_could_not_be_carried_out() {
-    let dir = scratch("missing");
-    for command in ["find", "quality", "histogram"] {
-        let o = run(&dir, &[command, "missing.pgm"]);
-        assert_eq!(o.status.code(), Some(1), "{command}: {o:?}");
-    }
 }

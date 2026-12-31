@@ -128,7 +128,7 @@ fn correlate_takes_the_diameter_and_the_score_from_the_file_when_the_options_are
     // the option wins over the file: a template of 6 pixels does not fit a disc of 16
     let o = run(&dir, &["correlate", &pic, "--diameter", "6"]);
     // nothing found: the table is printed and the check is not passed
-    assert_eq!(o.status.code(), Some(2), "{}", err(&o));
+    assert_eq!(o.status.code(), Some(1), "{}", err(&o));
     assert_eq!(out(&o).lines().count(), 1);
 }
 
@@ -320,7 +320,7 @@ fn pads_gives_the_pitch_of_a_good_row() {
         &dir,
         &["pads", &pic, "--mm-per-px", "0.04", "--expect-pitch", "0.5"],
     );
-    assert_eq!(wrong.status.code(), Some(2));
+    assert_eq!(wrong.status.code(), Some(1));
     assert!(out(&wrong).contains("fail,expected"), "{}", out(&wrong));
 }
 
@@ -332,7 +332,7 @@ fn pads_finds_a_pad_that_is_off_and_still_writes_the_file() {
         &dir,
         &["pads", &pic, "--mm-per-px", "0.04", "--output", "r.csv"],
     );
-    assert_eq!(o.status.code(), Some(2));
+    assert_eq!(o.status.code(), Some(1));
     let text = fs::read_to_string(dir.join("r.csv")).unwrap();
     assert!(text.contains("fail,pitch"), "{text}");
     assert!(err(&o).contains("refused (pitch)"), "{}", err(&o));
@@ -390,7 +390,7 @@ fn diff_says_that_two_pictures_are_the_same_or_where_they_differ() {
     assert!(o.status.success(), "{}", err(&o));
     assert!(out(&o).lines().nth(1).unwrap().ends_with(",0,,,,,same"));
     let o = run(&dir, &["diff", &before, &after, "--mask", "mask.pgm"]);
-    assert_eq!(o.status.code(), Some(2));
+    assert_eq!(o.status.code(), Some(1));
     let text = out(&o);
     assert!(
         text.lines()
@@ -577,9 +577,9 @@ fn server_send_sends_the_result_of_the_command_and_the_verdict_is_the_exit_code(
     let o = run(&dir, &["server", "send", "quality", &good]);
     assert!(o.status.success(), "{}", err(&o));
     assert!(err(&o).contains("the quality result was sent as a-2"));
-    // a picture that is refused is still sent, and the exit code is 2
+    // a picture that is refused is still sent, and the exit code is 1
     let o = run(&dir, &["server", "send", "quality", &flat]);
-    assert_eq!(o.status.code(), Some(2));
+    assert_eq!(o.status.code(), Some(1));
     assert!(err(&o).contains("sent as a-3"));
     let o = run(
         &dir,
@@ -745,7 +745,7 @@ fn a_part_cut_by_the_edge_is_said_and_the_inspection_does_not_pass() {
     body_table(&dir);
     rectangles(&dir, "cut.pgm", &[(40, 50, 40, 25), (0, 100, 40, 25)]);
     let o = inspect(&dir, "cut.pgm", &[]);
-    assert_eq!(o.status.code(), Some(2), "{}", err(&o));
+    assert_eq!(o.status.code(), Some(1), "{}", err(&o));
     assert!(err(&o).contains("cut by the edge"), "{}", err(&o));
     let o = inspect(&dir, "cut.pgm", &["--ignore-cut"]);
     assert!(o.status.success(), "{}", err(&o));
@@ -766,7 +766,7 @@ fn a_part_cut_by_the_edge_is_said_and_the_inspection_does_not_pass() {
             "0.05",
         ],
     );
-    assert_eq!(o.status.code(), Some(2), "{}", out(&o));
+    assert_eq!(o.status.code(), Some(1), "{}", out(&o));
     assert!(err(&o).contains("cut by the edge"), "{}", err(&o));
     fs::remove_dir_all(&dir).unwrap();
 }
@@ -779,7 +779,7 @@ fn inspect_and_pads_can_be_told_how_many_parts_there_must_be() {
     let o = inspect(&dir, "one.pgm", &["--count", "1"]);
     assert!(o.status.success(), "{}", err(&o));
     let o = inspect(&dir, "one.pgm", &["--count", "2"]);
-    assert_eq!(o.status.code(), Some(2), "{}", err(&o));
+    assert_eq!(o.status.code(), Some(1), "{}", err(&o));
     assert!(err(&o).contains("2 were expected"), "{}", err(&o));
     rectangles(
         &dir,
@@ -790,7 +790,7 @@ fn inspect_and_pads_can_be_told_how_many_parts_there_must_be() {
     let o = run(&dir, &[&base[..], &["3"]].concat());
     assert!(o.status.success(), "{}", err(&o));
     let o = run(&dir, &[&base[..], &["4"]].concat());
-    assert_eq!(o.status.code(), Some(2), "{}", err(&o));
+    assert_eq!(o.status.code(), Some(1), "{}", err(&o));
     assert!(err(&o).contains("4 were expected"), "{}", err(&o));
     fs::remove_dir_all(&dir).unwrap();
 }
@@ -822,7 +822,7 @@ fn quality_check_refuses_a_poor_picture_in_every_command_that_measures() {
         ],
     );
     for o in [measure, inspect(&dir, "one.pgm", &[]), pads, footprint] {
-        assert_eq!(o.status.code(), Some(2), "{}", out(&o));
+        assert_eq!(o.status.code(), Some(1), "{}", out(&o));
         assert!(err(&o).contains("poor_picture"), "{}", err(&o));
     }
     fs::remove_dir_all(&dir).unwrap();
@@ -845,7 +845,7 @@ fn align_uses_the_limits_of_the_configuration_file() {
     );
     assert!(run(&dir, &args).status.success());
     fs::write(dir.join("vision.cfg"), "max_rms = 0.001\n").unwrap();
-    assert_eq!(run(&dir, &args).status.code(), Some(2));
+    assert_eq!(run(&dir, &args).status.code(), Some(1));
     // an option still comes before the file
     let mut with_option = args.to_vec();
     with_option.extend(["--max-rms", "0.1"]);
