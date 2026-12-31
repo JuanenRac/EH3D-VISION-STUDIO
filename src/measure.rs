@@ -158,6 +158,20 @@ fn principal(b: &Blob) -> (f64, f64, f64) {
 
 /// The parts of a picture in millimetres, the largest first. A spot that touches the edge of the picture is cut and is left out. The scale is the millimetres of a pixel.
 pub fn measure_parts(img: &Gray, s: &PartSettings, scale: Scale) -> Result<Vec<Part>, String> {
+    measure_parts_cut(img, s, scale).map(|(parts, _)| parts)
+}
+
+/// What the command line and the window say when `cut` spots of the size of a part touch the edge.
+pub fn cut_note(cut: usize) -> String {
+    format!("parts_cut: {cut} parts are cut by the edge of the picture and were not looked at")
+}
+
+/// As `measure_parts`, with the number of spots of the size of a part that touch the edge and were left out.
+pub fn measure_parts_cut(
+    img: &Gray,
+    s: &PartSettings,
+    scale: Scale,
+) -> Result<(Vec<Part>, usize), String> {
     if !(scale.mm_per_px.is_finite() && scale.mm_per_px > 0.0) {
         return Err("the scale must be more than 0 millimetres a pixel".into());
     }
@@ -174,10 +188,11 @@ pub fn measure_parts(img: &Gray, s: &PartSettings, scale: Scale) -> Result<Vec<P
         Polarity::Light => v > t,
     };
     if img.data.iter().all(|&v| v == img.data[0]) {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), 0));
     }
     let spots = blobs(img, &on, s.min_area_px, s.max_area_px, s.max_parts)?;
     let centre = (img.w as f64 / 2.0, img.h as f64 / 2.0);
+    let found = spots.len();
     let mut parts: Vec<(u64, Part)> = spots
         .iter()
         .filter(|b| b.x0 > 0 && b.y0 > 0 && b.x1 + 1 < img.w && b.y1 + 1 < img.h)
@@ -198,7 +213,8 @@ pub fn measure_parts(img: &Gray, s: &PartSettings, scale: Scale) -> Result<Vec<P
         })
         .collect();
     parts.sort_by_key(|a| std::cmp::Reverse(a.0));
-    Ok(parts.into_iter().map(|(_, p)| p).collect())
+    let cut = found - parts.len();
+    Ok((parts.into_iter().map(|(_, p)| p).collect(), cut))
 }
 
 /// The name of the format and its version, in the JSON file.

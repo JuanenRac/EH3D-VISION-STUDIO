@@ -294,7 +294,7 @@ mod tests {
         let (s, c) = turn.to_radians().sin_cos();
         (
             100.0 + (c * 12.0 - s * 6.0) / 0.25,
-            80.0 + (s * 12.0 + c * 6.0) / 0.25,
+            80.0 - (s * 12.0 + c * 6.0) / 0.25,
         )
     }
 
@@ -313,7 +313,8 @@ mod tests {
             (best.x - at.0).abs() < 1.5 && (best.y - at.1).abs() < 1.5,
             "{best:?}"
         );
-        assert!((best.angle_deg - 35.0).abs() < 2.0, "{best:?}");
+        // the search turns clockwise on the screen and the board turned the other way
+        assert!((best.angle_deg + 35.0).abs() < 2.0, "{best:?}");
     }
 
     #[test]

@@ -4,13 +4,26 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Up is up in the loop that looks, moves and looks again** (tried with the simulated camera and stage only): the board is read with y going up, as everywhere else, so a board that is not symmetric is no longer seen mirrored and the shift and the turn keep their sign. The simulated cameras draw it the same way.
+- **`align` obeys `max_rms`, `max_stretch` and `allow_scale` of `vision.cfg`** when the options are not given (a change that scripts will notice), and warns when pairing by the places of the marks would give a smaller turn than the order of the lines.
+- **Parts cut by the edge of the picture are said** (`measure`, `pads`, `footprint` and the window); `inspect`, `offset` and `nozzle` end with 1 because of them unless `--ignore-cut` is given. The window shows it in the eight languages.
+- **`quality_check` also guards `measure`, `inspect`, `pads` and `footprint`** and the measure of the window.
+- **`pair` gives the turn, the shift and what is left over when it pairs by place** (they were 0), and follows `pair_any_turn`.
+- **The window forgets what was measured or judged with another scale or other limits,** judges the alignment again when `max_rms` or `max_stretch` change, and draws a part that fails and a refused alignment as problems.
+- **The export of the options of ISOCAM does not write over a file** unless `replace_output` is on.
+- **`build.bat` ends with 1** when the build fails or Rust is not installed.
+
 ### Changed
 
+- **The eight README files** say that the saved `.cal` file of the calibration is not applied to any measurement yet, and how `align` pairs the marks on the command line.
 - **Pictures of the README:** taken again with the current window of the program.
 - **The shared library is pinned again:** the workflows build against EH3D-COMMON v0.5.6, and the check of the third-party notices uses the tool of the same version.
 
 ### Added
 
+- **`--count N` for `inspect` and `pads`:** the run fails when the number of parts is another one.
 - **The calibration of the camera step by step in the window:** the side panel saves the board to print, takes a picture with the camera of `vision.cfg` (or uses the open one), finds the corners, fits with the settings of `vision.cfg` (`calib_check_mm` is typed there, `calib_allow_unchecked` is a box) and saves the file, in the eight languages. It does what `charuco card`, `charuco calibrate` and `charuco guide` do. Tried without a screen and with the simulated camera only; the window waits while the picture is taken.
 - **Progressive JPEG frames are read** (`eh3d-vision jpeg` and the camera path), with their refinement scans and restart intervals, up to 64 scans; a part of the brightness that never arrives is `jpeg_truncated` and a scan out of order is `jpeg_bad_data`. Arithmetic coding, 12 bits and four components are still refused. Tried on frames made by a coder of the tests only, never on frames of a camera.
 

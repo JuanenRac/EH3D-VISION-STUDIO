@@ -13,7 +13,7 @@
 
 use crate::cli_args::{finish, flag, num, switch};
 use crate::{config, count, deliver, picture, points};
-use eh3d_vision_studio::align::pair_nearest;
+use eh3d_vision_studio::align::{fit, pair_nearest};
 use eh3d_vision_studio::dotcard;
 use eh3d_vision_studio::fiducial::Polarity;
 use eh3d_vision_studio::lang::{Lang, Msg};
@@ -332,7 +332,7 @@ fn pair_run(args: &mut Vec<String>) -> Result<u8, String> {
     let lang = language(args, &cfg)?;
     let format = format_of(args, false)?;
     let json = format == "json";
-    let any_turn = switch(args, "--any-turn");
+    let any_turn = switch(args, "--any-turn") || cfg.pair_any_turn;
     let mut settings = cfg.pair_settings();
     if let Some(v) = flag(args, "--max-turn")? {
         settings.max_turn_deg = num(&v, "--max-turn")?;
@@ -373,14 +373,18 @@ fn pair_run(args: &mut Vec<String>) -> Result<u8, String> {
                 Some((i, j))
             })
             .collect();
+        // the numbers are worked out from the pairs, never left at 0 as if the board were perfect
+        let from: Vec<(f64, f64)> = pairs.iter().map(|&(i, _)| design[i]).collect();
+        let to: Vec<(f64, f64)> = pairs.iter().map(|&(_, j)| measured[j]).collect();
+        let t = fit(&from, &to, false)?;
         Pairing {
             pairs,
             missing: Vec::new(),
             extra: Vec::new(),
-            turn_deg: 0.0,
-            dx: 0.0,
-            dy: 0.0,
-            rms_mm: 0.0,
+            turn_deg: t.theta_deg,
+            dx: t.dx,
+            dy: t.dy,
+            rms_mm: t.rms_mm,
         }
     };
     let Pairing {

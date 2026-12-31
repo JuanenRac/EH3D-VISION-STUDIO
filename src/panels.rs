@@ -12,7 +12,7 @@ use crate::inspect::{
 };
 use crate::lang::Msg;
 use crate::limit::{read_text_limited, write_text};
-use crate::measure::measure_parts;
+use crate::measure::measure_parts_cut;
 use crate::offset::{
     mirror_parts, pick_offsets, to_table_csv as offsets_csv, REASON_OFFSET, REASON_TURN,
 };
@@ -104,9 +104,12 @@ impl Window {
         ) {
             Ok(judged) => {
                 let pass = judged.iter().filter(|j| j.passes()).count();
-                self.status = Status::InspectDone {
-                    pass,
-                    fail: judged.len() - pass,
+                self.status = match self.parts_cut {
+                    0 => Status::InspectDone {
+                        pass,
+                        fail: judged.len() - pass,
+                    },
+                    n => Status::CutParts(n),
                 };
                 self.judged = judged;
                 self.judged_package = Some(package);
@@ -223,11 +226,11 @@ impl Window {
         };
         let measured = raw_check.and_then(|()| {
             self.working()
-                .and_then(|g| measure_parts(&g, &settings, scale))
+                .and_then(|g| measure_parts_cut(&g, &settings, scale))
         });
         self.held.clear();
         self.held_package = None;
-        let mut parts = match measured {
+        let (mut parts, cut) = match measured {
             Ok(p) => p,
             Err(e) => {
                 self.status = Status::Failed(e);
@@ -235,7 +238,10 @@ impl Window {
             }
         };
         if parts.is_empty() {
-            self.status = Status::PartsFound(0);
+            self.status = match cut {
+                0 => Status::PartsFound(0),
+                n => Status::CutParts(n),
+            };
             return false;
         }
         if self.cfg.pick_mirror {
@@ -244,9 +250,12 @@ impl Window {
         match pick_offsets(&parts, &package, &self.cfg.offset_settings()) {
             Ok(held) => {
                 let pass = held.iter().filter(|o| o.passes()).count();
-                self.status = Status::OffsetDone {
-                    pass,
-                    fail: held.len() - pass,
+                self.status = match cut {
+                    0 => Status::OffsetDone {
+                        pass,
+                        fail: held.len() - pass,
+                    },
+                    n => Status::CutParts(n),
                 };
                 self.held = held;
                 self.held_package = Some(package);

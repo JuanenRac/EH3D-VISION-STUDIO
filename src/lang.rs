@@ -1553,6 +1553,16 @@ messages! {
         "未找到零件",
         "Não foi encontrada nenhuma peça",
     ],
+    PartsCut => [
+        "{0} parts are cut by the edge of the picture and were not looked at",
+        "{0} piezas están cortadas por el borde de la imagen y no se han mirado",
+        "{0} Teile werden vom Bildrand abgeschnitten und wurden nicht geprüft",
+        "{0} pièces sont coupées par le bord de l'image et n'ont pas été examinées",
+        "{0} pezzi sono tagliati dal bordo dell'immagine e non sono stati esaminati",
+        "部品 {0} 個が画像の端で切れているため確認していません",
+        "有 {0} 个零件被图像边缘截断，未检查",
+        "{0} peças estão cortadas pela margem da imagem e não foram verificadas",
+    ],
     PitchScaleSet => [
         "Scale from the pitch: {0} mm per pixel ({1} marks)",
         "Escala desde el paso: {0} mm por píxel ({1} marcas)",
