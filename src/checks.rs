@@ -603,6 +603,7 @@ mod tests {
             ("diff_threshold", "255", "40"),
             ("diff_min_area", "0", "9"),
             ("diff_max_changed", "2", "0.05"),
+            ("diff_fail_region_px", "-1", "60"),
         ] {
             let i = field(&w, key);
             assert!(!w.set_field(i, bad.into()), "{key} {bad}");
