@@ -56,10 +56,16 @@ pub fn mbps(f: &FormatDesc, s: &BudgetSettings) -> f64 {
 }
 
 /// The bus of a port such as `1-2.3` (bus 1); `?` when the port is not known, so that cameras whose port is not known are counted together, which is the careful way.
-/// The name Windows gives a camera (a symbolic link) has hyphens too and says nothing about the bus: only a number in front of the hyphen is a bus.
+/// The name Windows gives a camera (a symbolic link) has hyphens too and says nothing about the bus: a bus is made of letters, digits, `.` and `_` only (a number, or the address of
+/// the controller as [`crate::capture::fourcc::port_from_bus_info`] writes it).
 pub fn bus_of(port: &str) -> String {
     match port.split_once('-') {
-        Some((bus, _)) if !bus.is_empty() && bus.bytes().all(|b| b.is_ascii_digit()) => {
+        Some((bus, _))
+            if !bus.is_empty()
+                && bus
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_') =>
+        {
             bus.to_string()
         }
         _ => "?".to_string(),

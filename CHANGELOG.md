@@ -12,7 +12,7 @@ All notable changes to this project are documented here.
 - **Saving the changes of a comparison leaves no new table** beside a picture that could not be replaced.
 - **`rectify` refuses corners given the other way round,** which gave a mirrored picture.
 - **The settings file is read once,** so a file that changes during a command cannot turn into the default values.
-- **The USB budget counts cameras whose port is not a number** (the names Windows gives them) on the same unknown bus.
+- **The USB budget counts cameras whose port names no bus** (the names Windows gives them) on the same unknown bus.
 - **`run.bat` takes quoted paths with spaces.**
 - **Documents and workflows:** no macOS packages are promised, the exit code of a check that was not passed is 1, and the builds of the releases and the tests use the lock file as it is.
 - **Up is up in the loop that looks, moves and looks again** (tried with the simulated camera and stage only): the board is read with y going up, as everywhere else, so a board that is not symmetric is no longer seen mirrored and the shift and the turn keep their sign. The simulated cameras draw it the same way.
