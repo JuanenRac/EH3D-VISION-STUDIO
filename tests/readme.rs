@@ -123,3 +123,33 @@ fn the_picture_of_the_examples_has_marks_to_find() {
     assert!(ok, "{err}");
     assert!(out.contains("px, diameter"), "{out}");
 }
+
+/// A build that failed (or could not start) must end with a code that is not 0, so that a script or `pretty_run.py` does not call it a success.
+#[test]
+fn every_failed_branch_of_build_bat_ends_with_an_error_code() {
+    let t = read("build.bat").replace('\r', "");
+    assert_eq!(t.matches("set \"BUILD_CODE=1\"").count(), 2, "{t}");
+    assert!(t.trim_end().ends_with("exit /b %BUILD_CODE%"), "{t}");
+}
+
+#[cfg(windows)]
+#[test]
+fn build_bat_without_rust_does_not_say_that_it_worked() {
+    let dir = std::env::temp_dir().join(format!("eh3d_vision_build_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("build.bat"), read("build.bat")).unwrap();
+    let system = std::env::var("SystemRoot").expect("Windows has SystemRoot");
+    let system32 = PathBuf::from(&system).join("System32");
+    let out = Command::new(system32.join("cmd.exe"))
+        .args(["/d", "/c", "build.bat"])
+        .current_dir(&dir)
+        .env("PATH", &system32)
+        .env("NOPAUSE", "1")
+        .env("PRETTY_RUN", "1")
+        .output()
+        .expect("cmd starts");
+    let text = String::from_utf8_lossy(&out.stdout).into_owned();
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(text.contains("Rust is not installed"), "{text}");
+    assert_eq!(out.status.code(), Some(1), "{text}");
+}

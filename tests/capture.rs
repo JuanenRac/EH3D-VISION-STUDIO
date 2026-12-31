@@ -572,3 +572,79 @@ fn the_charuco_command_refuses_what_it_does_not_know() {
     assert!(!ok && err.contains("calib_few_corners"), "{err}");
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+// which way is up: the board and the camera use the axes of the machine, with y going up
+
+/// A board that is not symmetric, as a camera sees it: x to the right and y up in millimetres, so rows of the picture go down as y goes up.
+const LOPSIDED: [(f64, f64); 4] = [(-40.0, -25.0), (40.0, -25.0), (-40.0, 25.0), (-10.0, 5.0)];
+
+fn lopsided_picture(pose: &Transform) -> eh3d_vision_studio::image::Gray {
+    let mut g = eh3d_vision_studio::image::Gray::blank(480, 320, 220).unwrap();
+    for mark in LOPSIDED {
+        let (x, y) = pose.apply(mark);
+        g.disc(240.0 + x / 0.25, 160.0 - y / 0.25, 10.0, 30);
+    }
+    g
+}
+
+fn small_pose() -> Transform {
+    Transform {
+        dx: 0.5,
+        dy: 0.8,
+        theta_deg: 2.0,
+        scale: 1.0,
+        rms_mm: 0.0,
+    }
+}
+
+fn assert_same_pose(found: &Transform, truth: &Transform) {
+    assert!((found.dx - truth.dx).abs() < 0.1, "{found:?}");
+    assert!((found.dy - truth.dy).abs() < 0.1, "{found:?}");
+    assert!((found.theta_deg - truth.theta_deg).abs() < 0.2, "{found:?}");
+}
+
+#[test]
+fn the_loop_reads_the_board_with_y_up() {
+    let env = Env::new(LOPSIDED.to_vec(), 0.25);
+    let truth = small_pose();
+    let found = eh3d_vision_studio::boardaim::locate(&lopsided_picture(&truth), &env)
+        .expect("a board that is not symmetric is found, not mirrored");
+    assert_same_pose(&found, &truth);
+}
+
+#[test]
+fn the_single_frame_locator_reads_the_board_with_y_up() {
+    let truth = small_pose();
+    let found = eh3d_vision_studio::sim::locate(
+        &lopsided_picture(&truth),
+        &LOPSIDED,
+        0.25,
+        &eh3d_vision_studio::fiducial::Settings::default(),
+        None,
+        0.2,
+    )
+    .expect("a board that is not symmetric is found, not mirrored");
+    assert_same_pose(&found, &truth);
+}
+
+#[test]
+fn the_simulated_cameras_draw_a_mark_above_the_centre_in_the_upper_half() {
+    let scene = Scene::Fiducials {
+        design: vec![(0.0, 20.0)],
+        mm_per_px: 0.25,
+        radius_px: 10.0,
+    };
+    let look = eh3d_vision_studio::capture::sim::Look {
+        pose: home(),
+        exposure: 100.0,
+        gain: 0.0,
+    };
+    let img = eh3d_vision_studio::capture::sim::render(&scene, &look, 480, 320);
+    assert!(img.data[80 * 480 + 240] < 100, "20 mm up is row 80");
+    assert!(img.data[240 * 480 + 240] > 100, "and not row 240");
+    let mut camera = eh3d_vision_studio::sim::SimCamera::new(1, home());
+    camera.design = vec![(0.0, 20.0)];
+    let img = camera.capture().unwrap();
+    assert!(img.data[80 * 480 + 240] < 100);
+    assert!(img.data[240 * 480 + 240] > 100);
+}

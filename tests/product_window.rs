@@ -361,3 +361,128 @@ fn a_picture_that_tells_no_size_is_read_only_up_to_the_limit() {
         }
     );
 }
+
+// ---- what was judged does not outlive the values it was judged with ----
+
+fn set(w: &mut Window, key: &str, value: &str) {
+    let i = w.fields.iter().position(|f| f.key == key).unwrap();
+    assert!(w.set_field(i, value.to_string()), "{key} = {value}");
+}
+
+/// A window with a dark rectangle of 40 by 25 pixels, and a second one cut by the left edge when `cut`.
+fn with_parts(name: &str, cut: bool) -> Window {
+    let d = dir(name);
+    let path = d.join("parts.pgm");
+    let bytes = pgm(320, 160, |x, y| {
+        let whole = (40..80).contains(&x) && (50..75).contains(&y);
+        let at_edge = cut && x < 40 && (100..125).contains(&y);
+        if whole || at_edge {
+            30
+        } else {
+            220
+        }
+    });
+    std::fs::write(&path, bytes).unwrap();
+    let mut w = window();
+    assert!(w.open_image(&path));
+    set(&mut w, "mm_per_px", "0.05");
+    w
+}
+
+#[test]
+fn another_scale_forgets_the_parts_that_were_measured_with_the_old_one() {
+    let mut w = with_parts("rescaled", false);
+    assert!(w.measure());
+    assert_eq!(w.parts.len(), 1);
+    set(&mut w, "mm_per_px", "0.05");
+    assert_eq!(w.parts.len(), 1, "the same value changes nothing");
+    set(&mut w, "mm_per_px", "0.04");
+    assert!(w.parts.is_empty());
+}
+
+#[test]
+fn a_part_cut_by_the_edge_is_a_problem_of_the_status() {
+    let mut w = with_parts("cut", true);
+    assert!(w.measure());
+    assert_eq!(w.parts.len(), 1);
+    assert!(w.status.is_problem(), "{:?}", w.status);
+}
+
+#[test]
+fn the_picture_check_also_guards_the_measure_of_the_window() {
+    let mut w = with_parts("poor", false);
+    set(&mut w, "quality_min_mean", "230");
+    set(&mut w, "quality_max_mean", "250");
+    w.set_quality_check(true);
+    assert!(!w.measure());
+    assert!(w.parts.is_empty());
+    assert!(w.status.is_problem(), "{:?}", w.status);
+}
+
+#[test]
+fn a_part_that_fails_colours_the_status_as_a_problem() {
+    assert!(Status::InspectDone { pass: 1, fail: 1 }.is_problem());
+    assert!(Status::OffsetDone { pass: 0, fail: 2 }.is_problem());
+    assert!(!Status::InspectDone { pass: 2, fail: 0 }.is_problem());
+    assert!(!Status::OffsetDone { pass: 2, fail: 0 }.is_problem());
+}
+
+/// A window with four marks, the scale set and a design that is the marks with the first one `off` millimetres to the right.
+fn aligned(name: &str, off: f64) -> (Window, PathBuf) {
+    let d = dir(name);
+    let path = d.join("four.pgm");
+    let places = [(60.0, 60.0), (240.0, 60.0), (240.0, 140.0), (60.0, 140.0)];
+    let bytes = pgm(300, 200, |x, y| {
+        let dark = places
+            .iter()
+            .any(|p: &(f64, f64)| (x as f64 - p.0).hypot(y as f64 - p.1) <= 10.0);
+        if dark {
+            20
+        } else {
+            220
+        }
+    });
+    std::fs::write(&path, bytes).unwrap();
+    let mut w = window();
+    assert!(w.open_image(&path));
+    set(&mut w, "known_mm", "1");
+    w.selected = Some(0);
+    assert!(w.calibrate_selected());
+    let mut text = String::new();
+    for (k, m) in w.marks_mm().unwrap().iter().enumerate() {
+        let x = if k == 0 { m.0 + off } else { m.0 };
+        text.push_str(&format!("{x},{}\n", m.1));
+    }
+    let design = d.join("design.csv");
+    std::fs::write(&design, text).unwrap();
+    w.load_design(&design);
+    assert!(w.align());
+    (w, d)
+}
+
+#[test]
+fn a_refused_alignment_colours_the_status_as_a_problem() {
+    let (w, _) = aligned("refused", 6.0);
+    assert!(w.isocam_lines().is_none());
+    assert!(w.status.is_problem(), "{:?}", w.status);
+}
+
+#[test]
+fn a_tighter_limit_judges_the_alignment_again() {
+    let (mut w, _) = aligned("tighter", 0.1);
+    assert!(w.isocam_lines().is_some());
+    set(&mut w, "max_rms", "0.001");
+    assert!(w.isocam_lines().is_none(), "it no longer meets the limit");
+    assert!(w.status.is_problem(), "{:?}", w.status);
+}
+
+#[test]
+fn the_options_for_isocam_do_not_write_over_a_file_unless_the_value_says_so() {
+    let (mut w, d) = aligned("keep", 0.0);
+    let out = d.join("options.txt");
+    std::fs::write(&out, "keep me").unwrap();
+    assert!(!w.export_isocam(&out));
+    assert_eq!(std::fs::read_to_string(&out).unwrap(), "keep me");
+    w.cfg.replace_output = true;
+    assert!(w.export_isocam(&out));
+}
