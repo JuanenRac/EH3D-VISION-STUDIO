@@ -672,8 +672,10 @@ fn board_run(
     json: bool,
     replace: bool,
 ) -> Result<(String, bool, String), String> {
-    let mut shapes = ShapeSettings::default();
-    shapes.polarity = polarity(switch(args, "--light"));
+    let mut shapes = ShapeSettings {
+        polarity: polarity(switch(args, "--light")),
+        ..ShapeSettings::default()
+    };
     let flatten_px = flag(args, "--flatten")?
         .map(|v| count(&v, "--flatten"))
         .transpose()?;

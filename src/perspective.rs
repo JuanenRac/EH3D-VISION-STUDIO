@@ -372,12 +372,12 @@ mod tests {
             .starts_with(BAD_CORNERS));
         let nan = [(f64::NAN, 0.0), (30.0, 0.0), (30.0, 30.0), (0.0, 30.0)];
         assert!(rectify(&img, &nan, None, 0, 4096).is_err());
+        let ok = [(0.0, 0.0), (30.0, 0.0), (30.0, 30.0), (0.0, 30.0)];
         // the corners in the other direction would give the picture as in a mirror
         let mirrored = [ok[1], ok[0], ok[3], ok[2]];
         assert!(rectify(&img, &mirrored, None, 0, 4096)
             .unwrap_err()
             .starts_with(BAD_CORNERS));
-        let ok = [(0.0, 0.0), (30.0, 0.0), (30.0, 30.0), (0.0, 30.0)];
         for size in [(1, 10), (10, 1), (0, 0), (5000, 10)] {
             assert!(
                 rectify(&img, &ok, Some(size), 0, 4096)
