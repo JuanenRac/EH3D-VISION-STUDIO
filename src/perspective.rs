@@ -181,6 +181,13 @@ pub fn rectify(
             "{BAD_CORNERS}: the four corners must be a convex four-sided shape, in the order top left, top right, bottom right, bottom left"
         ));
     }
+    // with y down, the order asked for turns the positive way: the other way round would give the picture mirrored
+    let (a, b, c) = (corners[0], corners[1], corners[2]);
+    if (b.0 - a.0) * (c.1 - b.1) - (b.1 - a.1) * (c.0 - b.0) < 0.0 {
+        return Err(format!(
+            "{BAD_CORNERS}: the four corners go the other way round, which would mirror the picture; give them in the order top left, top right, bottom right, bottom left"
+        ));
+    }
     let (w, h) = size.unwrap_or_else(|| natural_size(corners));
     if !(MIN_SIDE..=max_side.min(MAX_SIDE_LIMIT)).contains(&w)
         || !(MIN_SIDE..=max_side.min(MAX_SIDE_LIMIT)).contains(&h)
@@ -365,6 +372,11 @@ mod tests {
             .starts_with(BAD_CORNERS));
         let nan = [(f64::NAN, 0.0), (30.0, 0.0), (30.0, 30.0), (0.0, 30.0)];
         assert!(rectify(&img, &nan, None, 0, 4096).is_err());
+        // the corners in the other direction would give the picture as in a mirror
+        let mirrored = [ok[1], ok[0], ok[3], ok[2]];
+        assert!(rectify(&img, &mirrored, None, 0, 4096)
+            .unwrap_err()
+            .starts_with(BAD_CORNERS));
         let ok = [(0.0, 0.0), (30.0, 0.0), (30.0, 30.0), (0.0, 30.0)];
         for size in [(1, 10), (10, 1), (0, 0), (5000, 10)] {
             assert!(

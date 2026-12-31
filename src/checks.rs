@@ -186,6 +186,7 @@ impl Window {
                     gray,
                 });
                 self.changes = None;
+                self.reference = None;
                 self.status = Status::OtherLoaded { name, w, h };
                 true
             }
@@ -257,14 +258,19 @@ impl Window {
         };
         let replace = self.cfg.replace_output;
         let name = format!("{stem}-diff.csv");
-        let written = write_text(&folder.join(&name), &diff_csv(d), replace).and_then(|()| {
-            let picture = mask(&before.gray, &after.gray, &self.cfg.diff_settings())?;
-            write_bytes(
-                &folder.join(format!("{stem}-changes.pgm")),
-                &to_pgm(&picture),
-                replace,
-            )
-        });
+        let changes = folder.join(format!("{stem}-changes.pgm"));
+        // both places are looked at first: a picture that is there must not leave a new table beside it (the writer refuses it and leaves it as it is)
+        let free = if !replace && changes.exists() {
+            write_bytes(&changes, &[], false)
+        } else {
+            Ok(())
+        };
+        let written = free
+            .and_then(|()| write_text(&folder.join(&name), &diff_csv(d), replace))
+            .and_then(|()| {
+                let picture = mask(&before.gray, &after.gray, &self.cfg.diff_settings())?;
+                write_bytes(&changes, &to_pgm(&picture), replace)
+            });
         match written {
             Ok(()) => {
                 self.status = Status::Exported(name);
@@ -540,6 +546,10 @@ mod tests {
         assert!(mask.starts_with(b"P5\n120 80\n255\n"));
         // not over files that are there
         assert!(!w.save_changes());
+        // with only the picture there, no new table is left beside it
+        fs::remove_file(s.path("before-diff.csv")).unwrap();
+        assert!(!w.save_changes());
+        assert!(!s.path("before-diff.csv").exists());
     }
 
     #[test]

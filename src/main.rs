@@ -169,7 +169,13 @@ fn warn_if_places_say_otherwise(
 
 /// The configuration file (the default values when there is none; a file that is wrong has already stopped the program in `main`).
 fn config() -> Config {
-    Config::load().0
+    loaded().0.clone()
+}
+
+/// What the configuration file said when the program started, with what is wrong with it. It is read once: a file that changes while a command runs can not turn into the default values half way.
+fn loaded() -> &'static (Config, Option<String>) {
+    static READ: std::sync::OnceLock<(Config, Option<String>)> = std::sync::OnceLock::new();
+    READ.get_or_init(Config::load)
 }
 
 /// Whether the marks and parts are light on a dark ground: `--light`, or else `polarity` of the configuration file.
@@ -667,9 +673,7 @@ fn board_run(
     replace: bool,
 ) -> Result<(String, bool, String), String> {
     let mut shapes = ShapeSettings::default();
-    if switch(args, "--light") {
-        shapes.polarity = Polarity::Light;
-    }
+    shapes.polarity = polarity(switch(args, "--light"));
     let flatten_px = flag(args, "--flatten")?
         .map(|v| count(&v, "--flatten"))
         .transpose()?;
@@ -2009,6 +2013,17 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 return Err("server needs health, config, discover, check, detect or send".into());
             }
             let sub = args.remove(0);
+            // an option that the command does not use would leave the file asked for unwritten without a word
+            if output.is_some() && !matches!(sub.as_str(), "config" | "detect") {
+                return Err(format!(
+                    "unknown option --output for server {sub} (see help)"
+                ));
+            }
+            if replace && !matches!(sub.as_str(), "config" | "detect" | "send") {
+                return Err(format!(
+                    "unknown option --replace for server {sub} (see help)"
+                ));
+            }
             if sub == "check" {
                 finish(&args, 1)?;
                 let path = args.first().ok_or("server check needs a JSON file")?;
@@ -2207,7 +2222,7 @@ fn main() -> ExitCode {
     let wants_help = matches!(args.first().map(String::as_str), None | Some("help"))
         || args.iter().any(|a| a == "--help" || a == "-h");
     if !wants_help {
-        if let (_, Some(problem)) = Config::load() {
+        if let Some(problem) = &loaded().1 {
             eprintln!("error: {problem}; nothing was done: correct the configuration file or take it away");
             return ExitCode::from(1);
         }
