@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.2.5] - Guided camera calibration and honest verdicts (simulated camera only)
+
 ### Fixed
 
 - **`board` follows `polarity` of `vision.cfg`,** like the other commands.
@@ -28,7 +30,7 @@ All notable changes to this project are documented here.
 
 - **The eight README files** say that the saved `.cal` file of the calibration is not applied to any measurement yet, and how `align` pairs the marks on the command line.
 - **Pictures of the README:** taken again with the current window of the program.
-- **The shared library is pinned again:** the workflows build against EH3D-COMMON v0.5.6, and the check of the third-party notices uses the tool of the same version.
+- **The shared library is pinned again:** the workflows build against EH3D-COMMON v0.5.7, and the check of the third-party notices uses the tool of the same version.
 
 ### Added
 
