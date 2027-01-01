@@ -19,7 +19,7 @@ pub const FILE_NAME: &str = "vision.cfg";
 pub const FILE_VARIABLE: &str = "EH3D_VISION_CONFIG";
 
 /// Every key of the file, in the order the file lists them.
-pub const KEYS: [&str; 175] = [
+pub const KEYS: [&str; 176] = [
     "language",
     "polarity",
     "threshold",
@@ -193,6 +193,7 @@ pub const KEYS: [&str; 175] = [
     "align_max_step_mm",
     "align_max_step_deg",
     "align_max_total_mm",
+    "align_max_total_deg",
     "align_max_steps",
     "align_gain",
 ];
@@ -447,6 +448,7 @@ pub struct Config {
     pub align_max_step_mm: f64,
     pub align_max_step_deg: f64,
     pub align_max_total_mm: f64,
+    pub align_max_total_deg: f64,
     pub align_max_steps: usize,
     pub align_gain: f64,
 }
@@ -628,6 +630,7 @@ impl Default for Config {
             align_max_step_mm: 2.0,
             align_max_step_deg: 2.0,
             align_max_total_mm: 10.0,
+            align_max_total_deg: 10.0,
             align_max_steps: 6,
             align_gain: 1.0,
         }
@@ -924,6 +927,7 @@ impl Config {
             max_step_mm: self.align_max_step_mm,
             max_step_deg: self.align_max_step_deg,
             max_total_mm: self.align_max_total_mm,
+            max_total_deg: self.align_max_total_deg,
             max_steps: self.align_max_steps,
             gain: self.align_gain,
         }
@@ -1191,6 +1195,7 @@ impl Config {
             "align_max_step_mm" => self.align_max_step_mm = number(value, key)?,
             "align_max_step_deg" => self.align_max_step_deg = number(value, key)?,
             "align_max_total_mm" => self.align_max_total_mm = number(value, key)?,
+            "align_max_total_deg" => self.align_max_total_deg = number(value, key)?,
             "align_max_steps" => self.align_max_steps = count(value, key)?,
             "align_gain" => self.align_gain = number(value, key)?,
             "replace_output" => {

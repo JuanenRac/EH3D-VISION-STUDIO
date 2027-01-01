@@ -343,6 +343,16 @@ messages! {
         "比例：每像素 {0} mm",
         "Escala: {0} mm por píxel",
     ],
+    ScalesDiffer => [
+        "Scale: marks {0} mm per pixel, parts {1} mm per pixel (field mm_per_px)",
+        "Escala: marcas {0} mm por píxel, piezas {1} mm por píxel (campo mm_per_px)",
+        "Maßstab: Marken {0} mm pro Pixel, Teile {1} mm pro Pixel (Feld mm_per_px)",
+        "Échelle : repères {0} mm par pixel, pièces {1} mm par pixel (champ mm_per_px)",
+        "Scala: segni {0} mm per pixel, pezzi {1} mm per pixel (campo mm_per_px)",
+        "スケール: マークは 1 ピクセルあたり {0} mm、部品は {1} mm（mm_per_px 欄）",
+        "比例：标记每像素 {0} mm，元件每像素 {1} mm（字段 mm_per_px）",
+        "Escala: marcas {0} mm por píxel, peças {1} mm por píxel (campo mm_per_px)",
+    ],
     NoScale => [
         "No scale yet",
         "Aún no hay escala",

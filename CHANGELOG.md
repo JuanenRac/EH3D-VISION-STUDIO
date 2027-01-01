@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A measurement says that it does not correct the lens:** with `lens_k1` or `lens_k2` set, only `find --undistort` applied them. `measure`, `inspect`, `offset`, `calibrate`, `pads` and `footprint` now print a warning that the picture is measured as it is.
+- **Two scales are no longer in use without a word:** the parts are measured with the field `mm_per_px` when it is set, while the marks and the alignment use the scale set from a mark or from a pitch. When the two differ the scale line of the window now shows both and says which one each uses.
+- **`find --known-mm` refuses marks of different sizes:** the scale was taken from the mark with the best score, which need not be the one of known size, and every millimetre was then wrong without a word. Marks whose diameters differ by more than 5 % now stop the command; `--min-diam` and `--max-diam` narrow the search to the known size.
+- **Aligning a board now has a limit for the turn of all the moves together:** only the millimetres had one, so the turn was bounded by nothing but the size of each step and the number of steps. The new `align_max_total_deg` of `vision.cfg` (factory value 10 degrees) stops the run with the same code as the limit in millimetres, before the move that would pass it.
+
 ## [0.2.5] - Guided camera calibration and honest verdicts (simulated camera only)
 
 ### Fixed

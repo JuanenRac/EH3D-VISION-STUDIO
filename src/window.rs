@@ -1224,6 +1224,16 @@ impl Window {
     /// The line about the scale.
     pub fn scale_line(&self) -> String {
         match self.scale {
+            // the field wins for the parts, the scale that was set is the one of the marks: say so when they are not the same
+            Some(s)
+                if self.cfg.mm_per_px > 0.0
+                    && (self.cfg.mm_per_px - s.mm_per_px).abs() > 0.001 * s.mm_per_px =>
+            {
+                Msg::ScalesDiffer.with(
+                    self.lang,
+                    &[&show(s.mm_per_px, 5), &show(self.cfg.mm_per_px, 5)],
+                )
+            }
             Some(s) => Msg::ScaleLine.with(self.lang, &[&show(s.mm_per_px, 5)]),
             None => Msg::NoScale.tr(self.lang).to_string(),
         }

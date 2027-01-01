@@ -328,8 +328,16 @@ fn pick_inputs(cmd: &str, opts: &PickOptions, cfg: &Config) -> Result<(f64, Pack
     Ok((mm, body))
 }
 
+/// Says that a measurement takes the picture as it is although the factors of the lens are set.
+fn warn_lens(cfg: &Config) {
+    if cfg.lens_k1 != 0.0 || cfg.lens_k2 != 0.0 {
+        eprintln!("warning: lens_k1 and lens_k2 are set, but this measurement does not correct the distortion of the lens (only find --undistort does)");
+    }
+}
+
 /// The picture of a file that parts are going to be measured from: checked first when `quality_check` is on (as it was taken, before the light is flattened).
 fn checked_picture(path: &str, cfg: &Config, flatten_px: Option<usize>) -> Result<Gray, String> {
+    warn_lens(cfg);
     let raw = picture(path, cfg, Some(0))?;
     if cfg.quality_check {
         quality::require_good(&raw, &cfg.quality_settings()).map_err(|e| format!("{path}: {e}"))?;
@@ -1003,7 +1011,19 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 }
             }
             let scale = match (known, found.first()) {
-                (Some(mm), Some(f)) => Some(Scale::from_known_diameter(f.diameter, mm)?),
+                (Some(mm), Some(f)) => {
+                    // with marks of different sizes nobody can tell which one is the known one
+                    if let Some(other) = found
+                        .iter()
+                        .find(|o| (o.diameter - f.diameter).abs() > 0.05 * f.diameter)
+                    {
+                        return Err(format!(
+                            "--known-mm: the marks found have different diameters ({:.1} and {:.1} px), so the one of known size cannot be told: leave only that size with --min-diam and --max-diam",
+                            f.diameter, other.diameter
+                        ));
+                    }
+                    Some(Scale::from_known_diameter(f.diameter, mm)?)
+                }
                 // no mark of a known size was named: the millimetres of a pixel of vision.cfg, when they are known
                 (None, _) if cfg.mm_per_px > 0.0 => Some(Scale {
                     mm_per_px: cfg.mm_per_px,
@@ -1181,6 +1201,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 .unwrap_or(cfg.pitch_tolerance);
             finish(&args, 1)?;
             let path = args.first().ok_or("calibrate needs an image")?;
+            warn_lens(&cfg);
             let img = picture(path, &cfg, flatten_px)?;
             let marks: Vec<(f64, f64)> = find_with(&img, &settings, cfg.threshold)?
                 .iter()
