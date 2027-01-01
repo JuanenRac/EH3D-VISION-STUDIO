@@ -108,13 +108,13 @@ jobs:
         run: cargo clippy --all-targets --features nokhwa -- -D warnings
         working-directory: EH3D-VISION-STUDIO
       - name: Tests
-        run: cargo test --all-targets
+        run: cargo test --locked --all-targets
         working-directory: EH3D-VISION-STUDIO
       - name: Tests of the cameras of the system (conversions only, no camera is opened)
-        run: "cargo test --features nokhwa --lib capture::nokhwa_cam"
+        run: "cargo test --locked --features nokhwa --lib capture::nokhwa_cam"
         working-directory: EH3D-VISION-STUDIO
       - name: Tests of the search of the local network
-        run: "cargo test --features mdns --lib server::"
+        run: "cargo test --locked --features mdns --lib server::"
         working-directory: EH3D-VISION-STUDIO
 
       - name: Every dependency is in the third-party notices
@@ -208,7 +208,7 @@ jobs:
         with:
           workspaces: EH3D-VISION-STUDIO
       - name: Tests of the 32-bit release profile
-        run: cargo test --no-fail-fast --profile release-checked --target i686-pc-windows-msvc --all-targets --features gui,mdns
+        run: cargo test --locked --no-fail-fast --profile release-checked --target i686-pc-windows-msvc --all-targets --features gui,mdns
         working-directory: EH3D-VISION-STUDIO
 
   main-against-main:

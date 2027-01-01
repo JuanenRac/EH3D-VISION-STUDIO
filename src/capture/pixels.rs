@@ -5,7 +5,7 @@
 // =============================================================================
 //! The readers of the bytes of a frame: packed YUV (YUYV), three bytes of colour, one byte of grey, and the header of a motion JPEG frame. Every reader checks the length before it looks at a
 //! byte, so a frame that is cut, too long or of an odd width is refused with a code and never read past its end. Motion JPEG is read as far as its header and its ending (the size, whether it
-//! is cut); the pictures of the simulated camera carry their pixels in a stored form that this module also reads, and a real JPEG whose pixels need the decoder is `frame_not_decoded`.
+//! is cut); the pictures of the simulated camera carry their pixels in a stored form that this module also reads, and a real JPEG is decoded by the JPEG reader of the program.
 
 use super::{CapError, Code};
 use crate::image::Gray;

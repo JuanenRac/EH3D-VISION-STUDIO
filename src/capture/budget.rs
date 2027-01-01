@@ -56,9 +56,18 @@ pub fn mbps(f: &FormatDesc, s: &BudgetSettings) -> f64 {
 }
 
 /// The bus of a port such as `1-2.3` (bus 1); `?` when the port is not known, so that cameras whose port is not known are counted together, which is the careful way.
+/// The name Windows gives a camera (a symbolic link) has hyphens too and says nothing about the bus: a bus is made of letters, digits, `.` and `_` only (a number, or the address of
+/// the controller as [`crate::capture::fourcc::port_from_bus_info`] writes it).
 pub fn bus_of(port: &str) -> String {
     match port.split_once('-') {
-        Some((bus, _)) if !bus.is_empty() => bus.to_string(),
+        Some((bus, _))
+            if !bus.is_empty()
+                && bus
+                    .bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'_') =>
+        {
+            bus.to_string()
+        }
         _ => "?".to_string(),
     }
 }
@@ -215,6 +224,13 @@ mod tests {
         assert_eq!(bus_of(""), "?");
         assert_eq!(bus_of("csi0"), "?");
         assert_eq!(bus_of("3-4.1.2"), "3");
+        // two cameras of Windows are counted on the same unknown bus
+        for link in [
+            r"\\?\usb#vid_046d&pid_0825#6&1a2b3c&0&0000#{e5323777-f976-4f5b-9b55-b94699c46e44}\global",
+            r"\\?\usb#vid_1234&pid_5678#7&abc&0&0000#{e5323777-f976-4f5b-9b55-b94699c46e44}\global",
+        ] {
+            assert_eq!(bus_of(link), "?", "{link}");
+        }
         let s = BudgetSettings::default();
         let big = f(1920, 1080, 30, PixelFormat::Yuyv);
         assert!(check(&[(id(""), big)], &s).is_err());

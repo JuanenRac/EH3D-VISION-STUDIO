@@ -1,6 +1,6 @@
 name: Release binaries
 
-# Builds the program for Windows (64 and 32 bits), Linux and macOS (Apple silicon and Intel) and keeps the packages as artifacts of the run.
+# Builds the program for Windows (64 and 32 bits) and Linux and keeps the packages as artifacts of the run.
 # The release itself is published from the maintainer's machine, which downloads these artifacts, so that the notes and the assets
 # of every repository of the ecosystem are made the same way. Run it by hand: Actions > Release binaries > Run workflow.
 
@@ -152,7 +152,7 @@ jobs:
         env:
           MATRIX_TARGET: ${{ matrix.target }}
       - name: Build
-        run: cargo build --release --features gui,mdns --target ${MATRIX_TARGET}
+        run: cargo build --locked --release --features gui,mdns --target ${MATRIX_TARGET}
         working-directory: EH3D-VISION-STUDIO
         shell: bash
         env:

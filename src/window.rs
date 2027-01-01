@@ -950,6 +950,10 @@ impl Window {
                 self.matches.clear();
                 self.row = None;
                 self.changes = None;
+                // what was worked out from the picture before says nothing about this one
+                self.histogram = None;
+                self.edge = None;
+                self.reference = None;
                 self.train.forget_picture();
                 self.detect();
                 self.status = Status::Opened { name, w, h };
