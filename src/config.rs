@@ -19,7 +19,7 @@ pub const FILE_NAME: &str = "vision.cfg";
 pub const FILE_VARIABLE: &str = "EH3D_VISION_CONFIG";
 
 /// Every key of the file, in the order the file lists them.
-pub const KEYS: [&str; 176] = [
+pub const KEYS: [&str; 177] = [
     "language",
     "polarity",
     "threshold",
