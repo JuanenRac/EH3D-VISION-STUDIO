@@ -639,6 +639,7 @@ mod tests {
             max_step_mm: 50.0,
             max_step_deg: 45.0,
             max_total_mm: 500.0,
+            max_total_deg: 180.0,
             max_steps: 8,
             ..AimSettings::default()
         };
