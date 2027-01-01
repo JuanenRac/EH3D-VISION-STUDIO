@@ -343,6 +343,16 @@ messages! {
         "比例：每像素 {0} mm",
         "Escala: {0} mm por píxel",
     ],
+    ScalesDiffer => [
+        "Scale: marks {0} mm per pixel, parts {1} mm per pixel (field mm_per_px)",
+        "Escala: marcas {0} mm por píxel, piezas {1} mm por píxel (campo mm_per_px)",
+        "Maßstab: Marken {0} mm pro Pixel, Teile {1} mm pro Pixel (Feld mm_per_px)",
+        "Échelle : repères {0} mm par pixel, pièces {1} mm par pixel (champ mm_per_px)",
+        "Scala: segni {0} mm per pixel, pezzi {1} mm per pixel (campo mm_per_px)",
+        "スケール: マークは 1 ピクセルあたり {0} mm、部品は {1} mm（mm_per_px 欄）",
+        "比例：标记每像素 {0} mm，元件每像素 {1} mm（字段 mm_per_px）",
+        "Escala: marcas {0} mm por píxel, peças {1} mm por píxel (campo mm_per_px)",
+    ],
     NoScale => [
         "No scale yet",
         "Aún no hay escala",
@@ -2582,6 +2592,16 @@ messages! {
         "変化した割合の上限（0-1）",
         "变化比例上限（0-1）",
         "Maior proporção alterada (0-1)",
+    ],
+    DiffFailRegion => [
+        "Region that fails (side, px; 0 = off)",
+        "Zona que hace fallar (lado, px; 0 = no)",
+        "Fehlerzone (Seite, px; 0 = aus)",
+        "Zone qui fait échouer (côté, px ; 0 = non)",
+        "Zona che fa fallire (lato, px; 0 = no)",
+        "不合格となる領域（一辺 px、0＝無効）",
+        "判为不合格的区域（边长 px，0＝关闭）",
+        "Zona que faz falhar (lado, px; 0 = não)",
     ],
     OpenOtherTitle => [
         "Open the other picture",

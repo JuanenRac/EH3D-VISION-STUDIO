@@ -562,6 +562,7 @@ fn field_text(cfg: &Config, key: &str) -> String {
         "diff_threshold" => cfg.diff_threshold.to_string(),
         "diff_min_area" => cfg.diff_min_area.to_string(),
         "diff_max_changed" => cfg.diff_max_changed.to_string(),
+        "diff_fail_region_px" => cfg.diff_fail_region_px.to_string(),
         "edge_step_px" => cfg.edge_step_px.to_string(),
         "edge_max_uncertainty_px" => cfg.edge_max_uncertainty_px.to_string(),
         "train_turn_max_deg" => cfg.train_turn_max_deg.to_string(),
@@ -729,6 +730,7 @@ impl Window {
             ("diff_threshold", Msg::DiffThreshold, Section::Diff),
             ("diff_min_area", Msg::DiffMinArea, Section::Diff),
             ("diff_max_changed", Msg::DiffMaxChanged, Section::Diff),
+            ("diff_fail_region_px", Msg::DiffFailRegion, Section::Diff),
             ("edge_step_px", Msg::EdgeStep, Section::Edge),
             (
                 "edge_max_uncertainty_px",
@@ -1224,6 +1226,16 @@ impl Window {
     /// The line about the scale.
     pub fn scale_line(&self) -> String {
         match self.scale {
+            // the field wins for the parts, the scale that was set is the one of the marks: say so when they are not the same
+            Some(s)
+                if self.cfg.mm_per_px > 0.0
+                    && (self.cfg.mm_per_px - s.mm_per_px).abs() > 0.001 * s.mm_per_px =>
+            {
+                Msg::ScalesDiffer.with(
+                    self.lang,
+                    &[&show(s.mm_per_px, 5), &show(self.cfg.mm_per_px, 5)],
+                )
+            }
             Some(s) => Msg::ScaleLine.with(self.lang, &[&show(s.mm_per_px, 5)]),
             None => Msg::NoScale.tr(self.lang).to_string(),
         }
@@ -1508,7 +1520,7 @@ mod tests {
     fn a_new_window_waits_for_a_picture() {
         let w = window();
         assert_eq!(w.status, Status::Ready);
-        assert_eq!(w.fields.len(), 63);
+        assert_eq!(w.fields.len(), 64);
         assert_eq!(w.fields[0].text, "auto");
         assert_eq!(w.fields[1].text, "8");
         assert!(!w.light_marks());

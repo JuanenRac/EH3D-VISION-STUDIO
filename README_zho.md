@@ -23,7 +23,7 @@ GPL-3.0-or-later - see LICENSE
 
 ---
 
-**诚实检查 - 当前真正能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-vision`），有 1000 个在电脑上运行的测试：在图像中找到圆形基准点，把像素转换为毫米，并计算使电路板回到设计位置所需的旋转和平移。有一个窗口（用 `--features gui` 构建，程序为 `eh3d-vision-gui`），可打开图像、显示带坐标的标记、设定比例、用网格拟合镜头畸变、与设计对齐并导出 ISOCAM 选项，但窗口尚未在屏幕上看过；没有在机器上试过，也没有用大量真实文件验证过。
+**诚实检查 - 当前真正能运行的内容：** 一个 Rust 库和一个命令行程序（`eh3d-vision`），有 1031 个在电脑上运行的测试：在图像中找到圆形基准点，把像素转换为毫米，并计算使电路板回到设计位置所需的旋转和平移。有一个窗口（用 `--features gui` 构建，程序为 `eh3d-vision-gui`），可打开图像、显示带坐标的标记、设定比例、用网格拟合镜头畸变、与设计对齐并导出 ISOCAM 选项，但窗口尚未在屏幕上看过；没有在机器上试过，也没有用大量真实文件验证过。
 
 ---
 
@@ -36,7 +36,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|
 | 版本 | `0.2.5` |
 | 成熟度 | 可用 |
-| 测试 | 1000 |
+| 测试 | 1031 |
 | 技术栈 | Rust |
 | 真实硬件 | 未试过：这里的任何内容都没有在机器上运行过 |
 
@@ -52,7 +52,7 @@ GPL-3.0-or-later - see LICENSE
 |---|---|---|
 | 核心 | 🟡 | 在图像中找到圆形基准点，把像素转换为毫米，并计算使电路板回到设计位置所需的旋转和平移；已在电脑上用正常和损坏的输入测试，未用大量真实文件验证。 |
 | 命令行 | 🟡 | `eh3d-vision` 运行与库相同的函数并打印结果；每个错误都以消息和非零退出码返回。 |
-| 测试 | 🟡 | 1000 个测试通过（`cargo test`），包含正常情况、边界情况和损坏的输入，以及位于电路板上方的模拟相机：它会加入噪声、曝光错误、失效或缺失的画面、看起来像标记的灰尘或被截断的图像文件，并会被再次请求。 |
+| 测试 | 🟡 | 1031 个测试通过（`cargo test`），包含正常情况、边界情况和损坏的输入，以及位于电路板上方的模拟相机：它会加入噪声、曝光错误、失效或缺失的画面、看起来像标记的灰尘或被截断的图像文件，并会被再次请求。 |
 | 安全 | 🟡 | 纯安全 Rust（`forbid(unsafe_code)`；只有用各自特性构建的相机后端有一小段 unsafe）：处理收到的文件时不会 panic，错误的值会返回带原因的错误；没有独立审查。 |
 | 窗口 | 🟠 | 已编写（egui，`--features gui`，程序 `eh3d-vision-gui`）：打开或拖入图像，查看带坐标的标记，用已知大小的标记设定比例，用网格拟合镜头畸变，与 CSV 设计对齐并导出 ISOCAM 选项；其逻辑已测试，但尚未在屏幕上看过。 |
 | 实时相机 | 🟠 | 相机层、标定板和电路板对位已编写，并在模拟相机和模拟工作台上测试；Windows、V4L2 和 libcamera 的后端只是骨架，没有在真实的相机、镜头或电路板上运行过。 `find --camera` 和 `charuco guide` 使用 `vision.cfg` 中的相机；`nokhwa` 特性（默认关闭）的后端能够编译，但从未打开过任何相机。 |
@@ -119,12 +119,12 @@ EH3D-VISION-STUDIO 是 EH3D Fabrication Suite 的一个程序。它以库和命�
 * **相关法找标记：** `eh3d-vision correlate 图像 --diameter PX` 把该直径的圆盘滑过图像，在每个位置计算归一化相关（光线变亮或对比度变低都不改变它），因此阈值在光照不均时丢失的标记也能找到；位置精确到像素的小数并附带得分，最好的在前，没有哪个离更好的标记近于一个直径。它需要直径（`correlate_diameter`、`correlate_min_score`），并且比阈值搜索慢，所以耗时过长的图像会被拒绝（`correlate_too_big`）。
 * **透视校正：** `eh3d-vision rectify 图像 --corners X1,Y1,...,X4,Y4 --output 文件.pgm` 根据图像中一个矩形的四个角，把图像重绘为从正上方看到的样子（带双线性采样的单应变换）；不构成凸四边形的角点会被拒绝（`bad_corners`），最大边长为 `rectify_max_side`。
 * **一排焊盘：** `eh3d-vision pads 图像 --mm-per-px V` 把图像中的零件当作焊盘，给出间距（沿最佳拟合直线的距离中位数）、间距的变化、焊盘偏离排线的程度及平均尺寸，格式为 CSV 或 JSON；按 `pads_tolerance` 判定，不合格时为 `fail`，原因为 `pitch`、`row`、`expected`（`--expect-pitch`），退出码为 1。
-* **前后对比：** `eh3d-vision diff 之前 之后` 比较两张同样大小的图像：灰度相差超过 `diff_threshold` 的像素、其占比、平均差和最大差、包围它们的框，以及不少于 `diff_min_area` 像素的区域；`--mask 文件.pgm` 写出变化图，变化超过 `diff_max_changed` 时退出码为 1。
+* **前后对比：** `eh3d-vision diff 之前 之后` 比较两张同样大小的图像：灰度相差超过 `diff_threshold` 的像素、其占比、平均差和最大差、包围它们的框，以及不少于 `diff_min_area` 像素的区域；`--mask 文件.pgm` 写出变化图，变化超过 `diff_max_changed` 时退出码为 1。当某一个变化区域的像素数达到边长为 `diff_fail_region_px` 的正方形（默认 40，即 1600 像素；`--fail-region PX`，0 为关闭）时，即使占比很小，退出码也为 1：大图像上缺失的元件不会被总量淹没。
 * **零件的朝向：** `eh3d-vision orientation 图像 --mm-per-px V` 找出零件（与电路板不同的部分）和其上的标记（二极管的色环、1 脚的圆点：零件内部与本体不同的部分，即使它看起来像电路板），并给出从零件中心到标记的方向（自 x 轴起逆时针的度数，y 向上）、最近的四分之一圈及与它的偏差，加上 `--expect-deg` 时还给出与期望方向的偏差。零件会被拒绝（写完文件后退出码为 1），原因为 `no_mark`、`centred`、`mark_big`、`wrong_way`，未指定期望方向时为 `skewed`。
 * **焊盘的封装尺寸：** `eh3d-vision footprint 图像 --pad-length MM --pad-width MM` 测量每个焊盘，并按毫米容差（`--tolerance`、`footprint_tolerance_mm`）将每个焊盘单独与设计比较：每个焊盘一行，从最上一排向下、从左到右，给出差值以及原因 `length` 和 `width`；`--count` 还检查焊盘数量（`count`），有焊盘超差时退出码为 1。
 * **图像哪里清晰的分布图：** `eh3d-vision sharpmap 图像 --cells N` 把图像切成网格，给出每个格子的清晰度（拉普拉斯方差）、中位数、最弱的格子、清晰度沿 x 和沿 y 的倾斜以及较弱的格子（低于中位数的 `--min-share`）；几乎没有对比度的格子为 `empty`，不作判断。`--heat 文件.pgm` 写出分布图（模糊处较暗），有较弱格子时退出码为 1（`uneven`）。
 * **由方块棋盘得到比例并出具报告：** `eh3d-vision board 图像 --pitch-mm D --square-mm S` 找出方块，求出棋盘的旋转以及沿各轴相邻方块的距离，给出沿 x、沿 y 和由边长得到的每像素毫米数，以及像素有多方（`aspect`）和距离相差多少（`spread`）；`--report 文件.txt` 写出给人看的说明，并带有用于 `vision.cfg` 的行 `mm_per_px = ...`。像素不是方的（`aspect`）、距离相差过大（`spread`）或边长与间距不符（`disagree`）时被拒绝（退出码 1）。
-* **窗口里再加四个面板：** 侧边栏有相关法搜索（找到的标记列出位置和得分）、用找到的四个标记校正图像（保存为 `<图像>-rectified.pgm`）、根据测得的零件判定焊盘排（保存为 `<图像>-pads.csv`）以及把打开的图像与另一张比较（保存为 `<图像>-diff.csv` 和 `<图像>-changes.pgm`）；其数值是面板的字段（`correlate_diameter`、`correlate_min_score`、`rectify_max_side`、`pads_tolerance`、`diff_threshold`、`diff_min_area`、`diff_max_changed`），文字有八种语言。其逻辑已测试；窗口尚未在屏幕上看过。
+* **窗口里再加四个面板：** 侧边栏有相关法搜索（找到的标记列出位置和得分）、用找到的四个标记校正图像（保存为 `<图像>-rectified.pgm`）、根据测得的零件判定焊盘排（保存为 `<图像>-pads.csv`）以及把打开的图像与另一张比较（保存为 `<图像>-diff.csv` 和 `<图像>-changes.pgm`）；其数值是面板的字段（`correlate_diameter`、`correlate_min_score`、`rectify_max_side`、`pads_tolerance`、`diff_threshold`、`diff_min_area`、`diff_max_changed`、`diff_fail_region_px`），文字有八种语言。其逻辑已测试；窗口尚未在屏幕上看过。
 * **机器的服务器：** `eh3d-vision server health|config|discover|check|detect|send` 通过套件的共享客户端（EH3D-COMMON 的 `eh3d-serverclient`）使用与套件其他程序相同的键（`server_address`、`server_token`、`server_machine`、`server_timeout_s`、`server_retries`、`server_mdns`）：`config` 读取服务器为该机器保存的 `vision.cfg` 的值（格式为 `text/x-eh3d-vision-config` 的最新制品 `vision-<machine>.cfg`，写成文件的行或 JSON 对象；要么全部接受，要么都不接受；连接相关的键绝不从服务器获取），并写成可用于文件的行；`send quality|offset|pads|diff|orientation|footprint|sharpmap|board` 把该命令的 JSON 结果作为制品 `vision-<kind>.json` 保存在服务器上（`POST /api/v1/artifacts`，机器和类型在其参数中）。重试和连接状态沿用共享客户端（可能已送达的请求绝不会发送两次），服务器的拒绝可按其代码用八种语言说明，令牌从不打印，并且会警告将经明文 HTTP 发往非本地地址的令牌。服务器有 `vision` 插件，所以结果也可按它的约定保存（见下面的条目）；测试对象是内存中的服务器（`server::SimServer`）和回环地址上的套接字，而不是真实服务器。 `server_address` 可填 `host:port`（明文 HTTP，用于旧版服务器）或 `https://host[:port]`；当 `server_tls_pinning` 开启（默认）时，用 `server_tls_pin`（证书指纹或配对码 `eh3d-pin:...`）固定服务器证书，且从不关闭证书验证。在网络上发现的公布 HTTPS 的服务器会以 `https://` 列出。仅用替身测试过，未在真实服务器上测试。
 * **服务器约定格式的结果：** `eh3d-vision server send fiducials|focus|blobs 图像` 把结果保存为 EH3D-SERVER 的 `vision` 插件与通过摄像头观察的程序共用的形式：格式为 `application/json`、模式为 `eh3d.vision.result/1` 的文件 `vision-<种类>.json`，包含图像的尺寸和 SHA-256、该种类的发现（`fiducials` `{x, y, radius_px, score}`、`focus` `{score, sharp}`、`blobs` `{x, y, area_px}`；`barcode` 只检查不生成，因为这里没有读码功能）、单位（`px`）和证据（默认为 `picture`，除非 `--evidence camera|simulator` 另有指定：程序无法知道文件是否来自摄像头）。`server check 文件.json` 说明某个文档是否符合约定并指出不符的部分；不符合约定的文档在发送前就会被拒绝。对焦检查的得分在清晰度等于 `focus_reference` 时为 50。
 * **服务器的模拟工位：** `eh3d-vision server detect fiducials|barcode|focus|blobs 图像 [--seed N] [--artifact]` 向服务器的 `vision` 插件（`POST /api/v1/work/jobs`，启动并读取直到结束）索取它根据图像的尺寸、哈希和种子编造的结果，每次都相同（`evidence: simulator`），放在作业的视图中或保存为制品。`station::simulate` 是内存中的服务器所用插件的移植，所以作业、结果和制品的整条链路在这里无需网络即可测试；尚未对真实服务器运行过。
@@ -133,7 +133,7 @@ EH3D-VISION-STUDIO 是 EH3D Fabrication Suite 的一个程序。它以库和命�
 * **运动 JPEG 帧读取器、可打印的圆点卡片、图像的光照和料带的孔：** `eh3d-vision jpeg 帧` 在 `mjpeg_max_bytes` 和 `mjpeg_max_pixels` 的限制内把基线或渐进式 JPEG 帧读到亮度；被截断的帧、出现在不可能位置的标记、不可能的表或数十亿像素的尺寸，都会以不变的代码拒绝（`jpeg_truncated`、`jpeg_bad_marker`、`jpeg_bad_table`、`jpeg_bad_size`、`jpeg_unsupported`、`jpeg_bad_data`），绝不会崩溃；`eh3d-vision calib-card` 以毫米为单位画出按 100 % 打印的圆点卡片，每次都相同，放不进页面则被拒绝（`card_*` 键）；`eh3d-vision light-check 图像` 说明图像的光照是否良好（平均值、过曝比例、分区、倾斜；`light_*` 键）以及不好的原因，不好时退出码为 1；`eh3d-vision tape-locate 图像` 找出元件料带的孔、与料带间距的比较和料穴（`tape_*` 键）。所有这些都用固定种子绘制的图像和帧来试验：没有使用相机，没有打印卡片，也没有拍摄料带。
 * **亚像素边缘及其不确定度：** `eh3d-vision edge 图像 --from X,Y --to X,Y` 沿着横跨边缘的一条线读取图像（双线性，间隔 `edge_step_px`），把线的两端当作两侧的平坦区域，找出轮廓穿过两者中间电平的位置，给出沿线的位置和图像中的位置、对比度、过渡宽度和不确定度（一个标准差：平坦区域的噪声加上 8 位舍入，再除以穿越处的斜率）。不确定度高于 `edge_max_uncertainty_px` 时退出码为 1；没有边缘的线是 `edge_flat`。比一个像素更锐利的边缘可能偏移最多 0.05 px。
 * **直方图与自动阈值：** `eh3d-vision histogram 图像 --bins N` 把灰度级分成 8 到 256 组，并给出 Otsu（标记搜索所用）、isodata 和三角形法的分割点、Otsu 两组解释的方差比例、黑色与白色像素的比例，以及三个分割点是否一致（相差在 8 级以内）；不一致时，应检查照明或 `vision.cfg` 中的 `threshold`。
-* **通过容差掩码与参考图像比较：** `eh3d-vision refcheck 参考 图像 --tolerance 掩码.pgm` 比较两张同样大小的图像，允许的差异可以因位置而异：掩码像素为 0 时沿用通用的 `diff_threshold`，1 到 254 表示多允许那么多灰度级，255 表示不检查。它给出超出容差的像素、超出多少、分成多少个区域（`diff_min_area`）以及位置；`--map 文件.pgm` 把它们写成图像，超过 `diff_max_changed` 时退出码为 1。
+* **通过容差掩码与参考图像比较：** `eh3d-vision refcheck 参考 图像 --tolerance 掩码.pgm` 比较两张同样大小的图像，允许的差异可以因位置而异：掩码像素为 0 时沿用通用的 `diff_threshold`，1 到 254 表示多允许那么多灰度级，255 表示不检查。它给出超出容差的像素、超出多少、分成多少个区域（`diff_min_area`）以及位置；`--map 文件.pgm` 把它们写成图像，超过 `diff_max_changed` 时退出码为 1。当某一个变化区域的像素数达到边长为 `diff_fail_region_px` 的正方形（默认 40，即 1600 像素；`--fail-region PX`，0 为关闭）时，即使占比很小，退出码也为 1：大图像上缺失的元件不会被总量淹没。
 * **镜头残差，逐个标记：** `eh3d-vision lens 图像 --residuals` 为网格的每个标记写出校正前后它偏离应有位置的距离、偏离最远的标记、离中心距离的三个区带，以及外带与内带之比：比值远大于 1 说明两个径向项不足以描述该镜头（或靶标不平）。
 * **窗口中的更多功能：** 侧面板有服务器设置（来自 `eh3d-view` 的套件通用面板：地址、令牌、机器、重试、网络搜索开关、登录与会话）、角落里的连接状态、服务器搜索（仅在开关打开时，在线程中进行，给出可选候选项）、带三个分割点的直方图、由四个数字确定的线上的边缘、带容差掩码的参考比较，以及面板标题下折叠的帮助行（八种语言）。窗口尚未在屏幕上看过。
 * **`vision.cfg` 中的相机与引导式标定：** `find --camera` 在由 `capture_backend` 的相机拍摄的画面中查找，`camera list` 和 `camera grab --output FILE.pgm` 列出相机并保存一张画面，`charuco guide` 用八种语言分五步引导标定。使用 `capture_backend = sim` 时，标定板放在模拟相机前，文件记录 `evidence = simulator`，不能用于真实相机。真实相机需要启用 `nokhwa` 特性构建的程序（默认关闭，发布的软件包中不含）；`auto` 绝不会改用虚构的画面。仅用模拟相机和图片文件夹试验过。窗口中也可以分步完成同样的标定：保存用于打印的标定板，用相机拍摄或使用已打开的图像，查找角点、拟合并保存文件。 **保存的 `.cal` 文件尚未被应用：** 没有任何命令或面板用它进行测量，因此它不会修正任何测量结果，也不会与当前使用的相机进行核对。
@@ -161,7 +161,7 @@ EH3D-VISION-STUDIO 是 EH3D Fabrication Suite 的一个程序。它以库和命�
 ```text
 eh3d-vision find (IMAGE | --camera) [--light] [--min-diam PX] [--max-diam PX] [--known-mm D] [--refine] [--undistort] [--flatten PX]   the round marks found (--known-mm gives millimetres, --refine the centre to a fraction of a pixel with a confidence, --undistort straightens the places with lens_k1 and lens_k2 of vision.cfg, --flatten takes uneven light out first; --camera takes the picture from the camera of capture_backend of vision.cfg instead of a file, and without --known-mm the millimetres come from mm_per_px)
 eh3d-vision camera (list | grab --output FILE.pgm) [--lang CODE] [--replace]   the cameras of capture_backend of vision.cfg, or one picture of the camera of capture_camera written to a file (auto is the camera of the system and needs a program built with the feature nokhwa; sim is the simulated camera and files a folder of pictures; no real camera has been tried)
-eh3d-vision align DESIGN.csv MEASURED.csv [--scale] [--pair-nearest] [--any-turn] [--isocam-args] [--max-rms 0.1] [--max-stretch 0.01]
+eh3d-vision align DESIGN.csv MEASURED.csv [--scale] [--in-order] [--any-turn] [--isocam-args] [--max-rms 0.1] [--max-stretch 0.01]
 eh3d-vision crosses IMAGE [--turned] [--light] [--min-size PX] [--max-size PX] [--flatten PX]   the cross-shaped marks found (plus signs; with --turned the arms may have any angle and the angle is printed)
 eh3d-vision inspect IMAGE --package NAME [--table FILE] [--mm-per-px V] [--tolerance MM] [--max-angle DEG] [--count N] [--ignore-cut] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   each part of a picture compared with the body of its package from a table (CSV with package, body_long_mm, body_short_mm), one verdict per part; exit 1 when a part fails
 eh3d-vision shots (--package NAME [--table FILE] | --body-long MM --body-short MM) --fov-w MM --fov-h MM [--overlap F] [--margin MM] [--output FILE] [--replace]   the places of the camera that cover a part bigger than its field (millimetres from the centre of the part), row after row, as CSV; no camera is needed
@@ -177,14 +177,14 @@ eh3d-vision batch FOLDER [--light] [--flatten PX] [--report FILE.csv] [--html FI
 eh3d-vision correlate IMAGE [--diameter PX] [--min-score S] [--light] [--flatten PX]   the round marks found by sliding a disc of that diameter over the picture and working out the correlation at every place (a mark that the search by threshold loses on uneven light), with the place to a fraction of a pixel and the score
 eh3d-vision rectify IMAGE --corners X1,Y1,X2,Y2,X3,Y3,X4,Y4 --output FILE.pgm [--size WxH] [--fill V] [--replace]   the picture drawn again as seen from straight above, from the four corners of a rectangle in it (top left, top right, bottom right, bottom left, in pixels)
 eh3d-vision pads IMAGE [--mm-per-px V] [--expect-pitch MM] [--count N] [--tolerance F] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   a row of pads: the pitch, how much it varies, how far the pads lie from the row and their size; exit 1 when the pitch varies, a pad is off the row or the pitch is not the one asked for
-eh3d-vision diff BEFORE AFTER [--threshold V] [--min-area PX] [--max-changed F] [--mask FILE.pgm] [--format csv|json] [--output FILE] [--replace]   two pictures of the same size compared: how many pixels changed, how much, where and in how many regions; exit 1 when more than --max-changed of the pixels changed
+eh3d-vision diff BEFORE AFTER [--threshold V] [--min-area PX] [--max-changed F] [--fail-region PX] [--mask FILE.pgm] [--format csv|json] [--output FILE] [--replace]   two pictures of the same size compared: how many pixels changed, how much, where and in how many regions; exit 1 when more than --max-changed of the pixels changed, or when one region has as many pixels as a square of side --fail-region (diff_fail_region_px, 40; 0 = off)
 eh3d-vision orientation IMAGE [--expect-deg D] [--tolerance DEG] [--body-contrast V] [--mark-contrast V] [--min-mark-px N] [--mm-per-px V] [--format csv|json] [--output FILE] [--replace]   which way a part with a mark on it (the band of a diode, the dot of pin 1) is held: the direction from the middle of the part to the mark, the quarter of a turn it is nearest to and how far from it, and how far from the wanted direction; exit 1 when there is no mark, it is in the middle, or it points off the wanted direction (or off a quarter of a turn when none is asked for)
 eh3d-vision footprint IMAGE --pad-length MM --pad-width MM [--tolerance MM] [--count N] [--mm-per-px V] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   each pad of a picture judged on its own against the size of the design, with a tolerance in millimetres: one line per pad with the differences; exit 1 when a pad is off or the count is not the one asked for
 eh3d-vision sharpmap IMAGE [--cells N] [--min-share F] [--heat FILE.pgm] [--format csv|json] [--output FILE] [--replace]   a map of where the picture is sharp: a grid of cells with the sharpness of each, the weak ones, the tilt along x and y and (with --heat) a picture of the map; exit 1 when a cell is much less sharp than the median
 eh3d-vision board IMAGE [--square-mm D] [--pitch-mm D] [--max-aspect F] [--max-spread F] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--report FILE.txt] [--replace]   the millimetres of a pixel from a board of squares (D is the side or the distance between centres), along x, along y and from the side, with a report; exit 1 when the pixels are not square, the distances between neighbours differ or the side and the pitch do not agree
 eh3d-vision edge IMAGE --from X,Y --to X,Y [--step PX] [--max-uncertainty PX] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   where an edge is, to a fraction of a pixel, along a line laid across it (from a point on one side to a point on the other, both inside the picture), with the uncertainty of the position (one standard deviation, from the noise of the two flat grounds and the slope of the edge), the contrast and the width of the transition; exit 1 when the uncertainty is above the limit
 eh3d-vision histogram IMAGE [--bins N] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   the histogram of the grey levels in 8 to 256 groups and the thresholds that Otsu, isodata and the triangle method pick, how much of the variance two groups explain and whether the three agree (the value for `threshold` of vision.cfg when the automatic one is not good)
-eh3d-vision refcheck REFERENCE PICTURE [--tolerance MASK.pgm] [--threshold V] [--min-area PX] [--max-changed F] [--map FILE.pgm] [--format csv|json] [--output FILE] [--replace]   a picture compared with a reference of the same size through a mask of tolerance (a mask pixel at 0 keeps the general threshold, 1 to 254 allows that many levels more, 255 is not looked at): the pixels outside the tolerance, how much they pass it, in how many regions and where; --map writes them as a picture; exit 1 when the share is above the limit
+eh3d-vision refcheck REFERENCE PICTURE [--tolerance MASK.pgm] [--threshold V] [--min-area PX] [--max-changed F] [--fail-region PX] [--map FILE.pgm] [--format csv|json] [--output FILE] [--replace]   a picture compared with a reference of the same size through a mask of tolerance (a mask pixel at 0 keeps the general threshold, 1 to 254 allows that many levels more, 255 is not looked at): the pixels outside the tolerance, how much they pass it, in how many regions and where; --map writes them as a picture; exit 1 when the share is above the limit, or when one region has as many pixels as a square of side --fail-region (diff_fail_region_px, 40; 0 = off)
 eh3d-vision charuco card [--lang CODE] [--output FILE.svg] [--replace]   the board of calibration (squares and markers, calib_squares_x, calib_squares_y, calib_square_mm and calib_marker_seed of vision.cfg) as a drawing in millimetres to print at 100 %, with the guide in the language
 eh3d-vision charuco calibrate IMAGE [--check-mm D] [--allow-unchecked] [--output FILE.cal] [--replace]   the calibration of the camera from a picture of that board: the markers are read, the corners found, the map from pixels to millimetres fitted three ways and refused when the residual, the gap between the methods or the distance D measured with a ruler between the two outer corners of a row (calib_check_mm) do not hold; without D the calibration is refused unless --allow-unchecked or calib_allow_unchecked
 eh3d-vision charuco guide [--check-mm D] [--allow-unchecked] [--output FILE.cal] [--lang CODE] [--replace]   the same calibration step by step with the camera of vision.cfg (with capture_backend = sim the board is put in front of the simulated camera, and the result is not valid for a real one)
@@ -199,7 +199,7 @@ eh3d-vision server health|config|discover|check|detect|send KIND ... [--address 
 eh3d-vision-gui [IMAGE] [DESIGN.csv]   the window (a build with --features gui); on Windows it opens with no console
 ```
 
-命令 `train`、`locate`、`pair`、`light-check` 和 `tape-locate` 完成时以退出码 0 结束；检查未通过或无法执行（无法读取或写入的文件、超出的限制）时为 1；使用错误（未知选项、没有意义或缺失的值）时为 2；其他命令同样以 0 表示完成、1 表示失败、2 表示使用错误。
+命令 `train`、`locate`、`pair`、`light-check` 和 `tape-locate` 完成时以退出码 0 结束；检查未通过或无法执行（无法读取或写入的文件、超出的限制）时为 1；使用错误（未知选项、没有意义或缺失的值）时为 2；其他命令同样以 0 表示完成、1 表示失败、2 表示使用错误。找不到任何标记的查找（`find`、`rings`、`squares`、`crosses`、`correlate`，以及所有图像中都没有标记的 `batch`）属于检查未通过：退出码为 1。
 
 ## ⚙️ 配置
 
@@ -221,7 +221,7 @@ cargo run --release --features gui --bin eh3d-vision-gui -- --shot screen.png --
 
 ## 🧪 测试
 
-测试套件有 1000 个测试（`cargo test`，CI 在 Windows 和 Linux 上运行）。它们检查正常情况、边界情况和损坏的输入：空文件、乱码和被截断的文件绝不会 panic。CI 还运行 `cargo fmt --check`、把警告当作错误的 `cargo clippy` 以及 `python -I tools/ci_validate.py`。
+测试套件有 1031 个测试（`cargo test`，CI 在 Windows 和 Linux 上运行）。它们检查正常情况、边界情况和损坏的输入：空文件、乱码和被截断的文件绝不会 panic。CI 还运行 `cargo fmt --check`、把警告当作错误的 `cargo clippy` 以及 `python -I tools/ci_validate.py`。
 
 ## 🏗️ 构建与发布
 
@@ -360,7 +360,7 @@ EH3D-VISION-STUDIO/
 
 **目前已知的限制**
 
-* 窗口尚未在屏幕上看过，因此绘制标记示例的操作也未经查看；除非设置 `pair_any_turn`（或使用 `align --any-turn`），“看、移动、再看”的循环按位置把标记与设计配对，旋转很大的电路板或缺失的标记在那里会被拒绝；命令行的 `align` 在没有 `--pair-nearest` 时按两个文件中行的顺序配对，当按位置配对会得到更小的旋转时发出警告。
+* 窗口尚未在屏幕上看过，因此绘制标记示例的操作也未经查看；除非设置 `pair_any_turn`（或使用 `align --any-turn`），“看、移动、再看”的循环按位置把标记与设计配对，旋转很大的电路板或缺失的标记在那里会被拒绝；命令行的 `align` 同样按位置配对；使用 `--in-order` 时按两个文件中行的顺序配对，当按位置配对会得到更小的旋转时发出警告。
 * 没有在机器上试过，也没有用大量真实文件验证过，也没有独立审查。
 * 它读取图像文件，实时相机只在模拟中工作（Windows、V4L2 和 libcamera 的后端只是骨架，没有在真实相机上运行过），只能找圆形、方形和十字形标记，只在测试绘制的图像上试过，没有用真实电路板的照片试过。零件的角度按矩形由其像素测得，因此不是矩形的零件得到的是其长轴的角度。 `find --camera` 和 `charuco guide` 在真实相机上要用的 `nokhwa` 特性后端能够编译，但从未打开过任何相机。
 * 服务器有一个 `vision` 插件，`server send fiducials|focus|blobs` 和 `server detect` 遵循它的约定；其他结果和机器的配置则保存为存储中的制品（结果用 `POST /api/v1/artifacts`，机器的配置用 `GET /api/v1/artifacts` 和 `GET /api/v1/artifacts/{id}`），名称和格式是自己的（`vision-<kind>.json`、`vision-<machine>.cfg`）；目前所有内容都只针对内存中的服务器和回环地址上的套接字进行测试，从未对真实服务器测试过，通过 mDNS 查找服务器（`server_mdns`）需要用 `--features mdns` 构建的程序，并且只用脚本化的解析器试过。

@@ -127,7 +127,8 @@ fn correlate_takes_the_diameter_and_the_score_from_the_file_when_the_options_are
     assert_eq!(out(&o).lines().count(), 2);
     // the option wins over the file: a template of 6 pixels does not fit a disc of 16
     let o = run(&dir, &["correlate", &pic, "--diameter", "6"]);
-    assert!(o.status.success());
+    // nothing found: the table is printed and the check is not passed
+    assert_eq!(o.status.code(), Some(1), "{}", err(&o));
     assert_eq!(out(&o).lines().count(), 1);
 }
 
@@ -869,12 +870,16 @@ fn align_uses_the_limits_of_the_configuration_file() {
 fn align_by_the_order_of_the_lines_warns_when_the_places_say_otherwise() {
     let dir = scratch("order");
     point_files(&dir, "0,0\n80,60\n", "80,60\n0,0\n");
-    let o = run(&dir, &["align", "design.csv", "measured.csv"]);
+    let o = run(&dir, &["align", "design.csv", "measured.csv", "--in-order"]);
     assert!(o.status.success(), "{}", err(&o));
-    assert!(err(&o).contains("--pair-nearest"), "{}", err(&o));
-    point_files(&dir, "0,0\n80,60\n", "0,0\n80,60\n");
+    assert!(err(&o).contains("leave out --in-order"), "{}", err(&o));
+    // by default the places decide: no turn and no warning
     let o = run(&dir, &["align", "design.csv", "measured.csv"]);
-    assert!(!err(&o).contains("--pair-nearest"), "{}", err(&o));
+    assert!(out(&o).contains("turn +0.0000 degrees"), "{}", out(&o));
+    assert!(!err(&o).contains("warning"), "{}", err(&o));
+    point_files(&dir, "0,0\n80,60\n", "0,0\n80,60\n");
+    let o = run(&dir, &["align", "design.csv", "measured.csv", "--in-order"]);
+    assert!(!err(&o).contains("warning"), "{}", err(&o));
     fs::remove_dir_all(&dir).unwrap();
 }
 

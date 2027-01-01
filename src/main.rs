@@ -31,6 +31,7 @@ use eh3d_vision_studio::correlate::{correlate, to_csv as correlate_csv};
 use eh3d_vision_studio::cross::{find_crosses, CrossSettings};
 use eh3d_vision_studio::diff::{
     compare as diff_compare, mask as diff_mask, to_csv as diff_csv, to_json as diff_json,
+    DiffSettings,
 };
 use eh3d_vision_studio::discovery::candidates;
 use eh3d_vision_studio::edge::{
@@ -94,7 +95,7 @@ const HELP: &str = "eh3d-vision: fiducials in a camera image
 
   eh3d-vision find (IMAGE | --camera) [--light] [--min-diam PX] [--max-diam PX] [--known-mm D] [--refine] [--undistort] [--flatten PX]   the round marks found (--known-mm gives millimetres, --refine the centre to a fraction of a pixel with a confidence, --undistort straightens the places with lens_k1 and lens_k2 of vision.cfg, --flatten takes uneven light out first; --camera takes the picture from the camera of capture_backend of vision.cfg instead of a file, and without --known-mm the millimetres come from mm_per_px)
   eh3d-vision camera (list | grab --output FILE.pgm) [--lang CODE] [--replace]   the cameras of capture_backend of vision.cfg, or one picture of the camera of capture_camera written to a file (auto is the camera of the system and needs a program built with the feature nokhwa; sim is the simulated camera and files a folder of pictures; no real camera has been tried)
-  eh3d-vision align DESIGN.csv MEASURED.csv [--scale] [--pair-nearest] [--any-turn] [--isocam-args] [--max-rms 0.1] [--max-stretch 0.01]   the turn and the shift that put the board where it is (--any-turn, or pair_any_turn of vision.cfg, pairs the marks whatever the turn of the board, with a mark missing or an extra one)
+  eh3d-vision align DESIGN.csv MEASURED.csv [--scale] [--in-order] [--any-turn] [--isocam-args] [--max-rms 0.1] [--max-stretch 0.01]   the turn and the shift that put the board where it is; the marks are paired with the design by their places (--in-order: by the order of the lines of the two files; --any-turn, or pair_any_turn of vision.cfg, pairs the marks whatever the turn of the board, with a mark missing or an extra one)
   eh3d-vision measure IMAGE [--mm-per-px V] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   the parts of a picture: centre, turn, length, width and area in millimetres, as a CSV or JSON file
   eh3d-vision crosses IMAGE [--turned] [--light] [--min-size PX] [--max-size PX] [--flatten PX]   the cross-shaped marks found (plus signs; with --turned the arms may have any angle and the angle is printed)
   eh3d-vision offset IMAGE --package NAME [--table FILE] [--mm-per-px V] [--nozzle-x MM] [--nozzle-y MM] [--nominal-angle DEG] [--tolerance MM] [--max-offset MM] [--max-turn DEG] [--mirror] [--each] [--ignore-cut] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   where a picked part is held, from a picture of it taken from below (one part in it): its offset from the axis of the nozzle and its turn from the way it should be held, the correction that puts it right, its size against the body of the package; --mirror when the camera sees the part turned over left to right; --each takes every part of the picture (a tray) and writes a table of corrections, one row for each; exit 1 when a part is the wrong size, too far off or turned too much
@@ -110,14 +111,14 @@ const HELP: &str = "eh3d-vision: fiducials in a camera image
   eh3d-vision correlate IMAGE [--diameter PX] [--min-score S] [--light] [--flatten PX]   the round marks found by sliding a disc of that diameter over the picture and working out the correlation at every place (a mark that the search by threshold loses on uneven light), with the place to a fraction of a pixel and the score
   eh3d-vision rectify IMAGE --corners X1,Y1,X2,Y2,X3,Y3,X4,Y4 --output FILE.pgm [--size WxH] [--fill V] [--replace]   the picture drawn again as seen from straight above, from the four corners of a rectangle in it (top left, top right, bottom right, bottom left, in pixels)
   eh3d-vision pads IMAGE [--mm-per-px V] [--expect-pitch MM] [--count N] [--tolerance F] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   a row of pads: the pitch, how much it varies, how far the pads lie from the row and their size; exit 1 when the pitch varies, a pad is off the row or the pitch is not the one asked for
-  eh3d-vision diff BEFORE AFTER [--threshold V] [--min-area PX] [--max-changed F] [--mask FILE.pgm] [--format csv|json] [--output FILE] [--replace]   two pictures of the same size compared: how many pixels changed, how much, where and in how many regions; exit 1 when more than --max-changed of the pixels changed
+  eh3d-vision diff BEFORE AFTER [--threshold V] [--min-area PX] [--max-changed F] [--fail-region PX] [--mask FILE.pgm] [--format csv|json] [--output FILE] [--replace]   two pictures of the same size compared: how many pixels changed, how much, where and in how many regions; exit 1 when more than --max-changed of the pixels changed, or when one region has as many pixels as a square of side --fail-region (diff_fail_region_px, 40; 0 = off)
   eh3d-vision orientation IMAGE [--expect-deg D] [--tolerance DEG] [--body-contrast V] [--mark-contrast V] [--min-mark-px N] [--mm-per-px V] [--format csv|json] [--output FILE] [--replace]   which way a part with a mark on it (the band of a diode, the dot of pin 1) is held: the direction from the middle of the part to the mark, the quarter of a turn it is nearest to and how far from it, and how far from the wanted direction; exit 1 when there is no mark, it is in the middle, or it points off the wanted direction (or off a quarter of a turn when none is asked for)
   eh3d-vision footprint IMAGE --pad-length MM --pad-width MM [--tolerance MM] [--count N] [--mm-per-px V] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   each pad of a picture judged on its own against the size of the design, with a tolerance in millimetres: one line per pad with the differences; exit 1 when a pad is off or the count is not the one asked for
   eh3d-vision sharpmap IMAGE [--cells N] [--min-share F] [--heat FILE.pgm] [--format csv|json] [--output FILE] [--replace]   a map of where the picture is sharp: a grid of cells with the sharpness of each, the weak ones, the tilt along x and y and (with --heat) a picture of the map; exit 1 when a cell is much less sharp than the median
   eh3d-vision board IMAGE [--square-mm D] [--pitch-mm D] [--max-aspect F] [--max-spread F] [--light] [--flatten PX] [--format csv|json] [--output FILE] [--report FILE.txt] [--replace]   the millimetres of a pixel from a board of squares (D is the side or the distance between centres), along x, along y and from the side, with a report; exit 1 when the pixels are not square, the distances between neighbours differ or the side and the pitch do not agree
   eh3d-vision edge IMAGE --from X,Y --to X,Y [--step PX] [--max-uncertainty PX] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   where an edge is, to a fraction of a pixel, along a line laid across it (from a point on one side to a point on the other, both inside the picture), with the uncertainty of the position (one standard deviation, from the noise of the two flat grounds and the slope of the edge), the contrast and the width of the transition; exit 1 when the uncertainty is above the limit
   eh3d-vision histogram IMAGE [--bins N] [--flatten PX] [--format csv|json] [--output FILE] [--replace]   the histogram of the grey levels in 8 to 256 groups and the thresholds that Otsu, isodata and the triangle method pick, how much of the variance two groups explain and whether the three agree (the value for `threshold` of vision.cfg when the automatic one is not good)
-  eh3d-vision refcheck REFERENCE PICTURE [--tolerance MASK.pgm] [--threshold V] [--min-area PX] [--max-changed F] [--map FILE.pgm] [--format csv|json] [--output FILE] [--replace]   a picture compared with a reference of the same size through a mask of tolerance (a mask pixel at 0 keeps the general threshold, 1 to 254 allows that many levels more, 255 is not looked at): the pixels outside the tolerance, how much they pass it, in how many regions and where; --map writes them as a picture; exit 1 when the share is above the limit
+  eh3d-vision refcheck REFERENCE PICTURE [--tolerance MASK.pgm] [--threshold V] [--min-area PX] [--max-changed F] [--fail-region PX] [--map FILE.pgm] [--format csv|json] [--output FILE] [--replace]   a picture compared with a reference of the same size through a mask of tolerance (a mask pixel at 0 keeps the general threshold, 1 to 254 allows that many levels more, 255 is not looked at): the pixels outside the tolerance, how much they pass it, in how many regions and where; --map writes them as a picture; exit 1 when the share is above the limit, or when one region has as many pixels as a square of side --fail-region (diff_fail_region_px, 40; 0 = off)
   eh3d-vision charuco card [--lang CODE] [--output FILE.svg] [--replace]   the board of calibration (squares and markers, calib_squares_x, calib_squares_y, calib_square_mm and calib_marker_seed of vision.cfg) as a drawing in millimetres to print at 100 %, with the guide in the language
   eh3d-vision charuco calibrate IMAGE [--check-mm D] [--allow-unchecked] [--output FILE.cal] [--replace]   the calibration of the camera from a picture of that board: the markers are read, the corners found, the map from pixels to millimetres fitted three ways and refused when the residual, the gap between the methods or the distance D measured with a ruler between the two outer corners of a row (calib_check_mm) do not hold; without D the calibration is refused unless --allow-unchecked or calib_allow_unchecked
   eh3d-vision charuco guide [--check-mm D] [--allow-unchecked] [--output FILE.cal] [--lang CODE] [--replace]   the same calibration step by step with the camera of vision.cfg (with capture_backend = sim the board is put in front of the simulated camera, and the result is not valid for a real one)
@@ -132,7 +133,7 @@ const HELP: &str = "eh3d-vision: fiducials in a camera image
 
 IMAGE is a PNG or a PGM file. The CSV files have one point per line: x,y in millimetres, in the same order in both files.
 
-Exit codes: 0 done; 1 a check that was not passed (train, locate, pair, light-check, tape-locate) or a command that could not be carried out (a file that cannot be read or written, a limit passed); 2 a wrong use (an unknown command or option, a value that makes no sense or one that is missing).
+Exit codes: 0 done; 1 a check that was not passed (train, locate, pair, light-check, tape-locate; a search that finds no mark) or a command that could not be carried out (a file that cannot be read or written, a limit passed); 2 a wrong use (an unknown command or option, a value that makes no sense or one that is missing).
 
 Examples (the tests run these lines on small pictures of their own):
   eh3d-vision train scene.pgm --rect 20,20,16,16 --output mark.eh3dmark
@@ -143,7 +144,7 @@ Examples (the tests run these lines on small pictures of their own):
   eh3d-vision calib-card --output card.svg
   eh3d-vision jpeg frame.jpg --output frame.pgm";
 
-/// `align` pairs by the order of the lines; says so when pairing by the places would take the board to a clearly smaller turn that fits at least as well.
+/// `align --in-order` pairs by the order of the lines; says so when pairing by the places would take the board to a clearly smaller turn that fits at least as well.
 fn warn_if_places_say_otherwise(
     design: &[(f64, f64)],
     measured: &[(f64, f64)],
@@ -161,7 +162,7 @@ fn warn_if_places_say_otherwise(
     };
     if t.theta_deg.abs() + 1.0 < by_order.theta_deg.abs() && t.rms_mm <= by_order.rms_mm + 1e-6 {
         eprintln!(
-            "warning: the marks were paired by the order of the lines (turn {:+.2} degrees); paired by their places the turn is {:+.2} degrees. Check the order or use --pair-nearest",
+            "warning: the marks were paired by the order of the lines (turn {:+.2} degrees); paired by their places the turn is {:+.2} degrees. Check the order or leave out --in-order",
             by_order.theta_deg, t.theta_deg
         );
     }
@@ -328,8 +329,16 @@ fn pick_inputs(cmd: &str, opts: &PickOptions, cfg: &Config) -> Result<(f64, Pack
     Ok((mm, body))
 }
 
+/// Says that a measurement takes the picture as it is although the factors of the lens are set.
+fn warn_lens(cfg: &Config) {
+    if cfg.lens_k1 != 0.0 || cfg.lens_k2 != 0.0 {
+        eprintln!("warning: lens_k1 and lens_k2 are set, but this measurement does not correct the distortion of the lens (only find --undistort does)");
+    }
+}
+
 /// The picture of a file that parts are going to be measured from: checked first when `quality_check` is on (as it was taken, before the light is flattened).
 fn checked_picture(path: &str, cfg: &Config, flatten_px: Option<usize>) -> Result<Gray, String> {
+    warn_lens(cfg);
     let raw = picture(path, cfg, Some(0))?;
     if cfg.quality_check {
         quality::require_good(&raw, &cfg.quality_settings()).map_err(|e| format!("{path}: {e}"))?;
@@ -441,6 +450,13 @@ fn pads_run(
     Ok((text, row.passes(), note))
 }
 
+/// What the line of `diff` and `refcheck` says about the largest region and the size from which one fails them; nothing when that rule is off.
+fn region_note(largest_px: u64, s: &DiffSettings) -> String {
+    s.fail_area().map_or_else(String::new, |area| {
+        format!(" (the largest of {largest_px} pixels, {area} or more fail)")
+    })
+}
+
 /// What `diff` and `server send diff` do: the two pictures are compared. The text, whether they count as the same and a line for the error output. `--mask` writes the picture of the changes.
 fn diff_run(
     args: &mut Vec<String>,
@@ -459,6 +475,9 @@ fn diff_run(
     if let Some(v) = flag(args, "--max-changed")? {
         s.max_changed = num(&v, "--max-changed")?;
     }
+    if let Some(v) = flag(args, "--fail-region")? {
+        s.fail_side = count(&v, "--fail-region")?;
+    }
     let mask_file = flag(args, "--mask")?;
     finish(args, 2)?;
     let (before, after) = match (args.first(), args.get(1)) {
@@ -472,11 +491,12 @@ fn diff_run(
         write_bytes(Path::new(&file), &to_pgm(&diff_mask(&a, &b, &s)?), replace)?;
     }
     let note = format!(
-        "{} of {} pixels changed ({:.3} percent), {} regions, the largest difference {} levels: {}",
+        "{} of {} pixels changed ({:.3} percent), {} regions{}, the largest difference {} levels: {}",
         d.changed_px,
         d.total_px,
         d.changed_share * 100.0,
         d.regions,
+        region_note(d.largest_px, &s),
         d.max_abs,
         if d.same { "the same" } else { "changed" }
     );
@@ -784,6 +804,9 @@ fn refcheck_run(
     if let Some(v) = flag(args, "--max-changed")? {
         s.max_changed = num(&v, "--max-changed")?;
     }
+    if let Some(v) = flag(args, "--fail-region")? {
+        s.fail_side = count(&v, "--fail-region")?;
+    }
     let tolerance = flag(args, "--tolerance")?;
     let map_file = flag(args, "--map")?;
     finish(args, 2)?;
@@ -801,12 +824,13 @@ fn refcheck_run(
         write_bytes(Path::new(&file), &to_pgm(&map), replace)?;
     }
     let note = format!(
-        "{} of {} pixels looked at are outside the tolerance ({:.3} percent; {} left out by the mask), {} regions, the farthest {} levels over: {}",
+        "{} of {} pixels looked at are outside the tolerance ({:.3} percent; {} left out by the mask), {} regions{}, the farthest {} levels over: {}",
         c.outside_px,
         c.checked_px,
         c.outside_share * 100.0,
         c.ignored_px,
         c.regions,
+        region_note(c.largest_px, &s),
         c.max_excess,
         if c.same { "the same" } else { "different" }
     );
@@ -1003,7 +1027,19 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 }
             }
             let scale = match (known, found.first()) {
-                (Some(mm), Some(f)) => Some(Scale::from_known_diameter(f.diameter, mm)?),
+                (Some(mm), Some(f)) => {
+                    // with marks of different sizes nobody can tell which one is the known one
+                    if let Some(other) = found
+                        .iter()
+                        .find(|o| (o.diameter - f.diameter).abs() > 0.05 * f.diameter)
+                    {
+                        return Err(format!(
+                            "--known-mm: the marks found have different diameters ({:.1} and {:.1} px), so the one of known size cannot be told: leave only that size with --min-diam and --max-diam",
+                            f.diameter, other.diameter
+                        ));
+                    }
+                    Some(Scale::from_known_diameter(f.diameter, mm)?)
+                }
                 // no mark of a known size was named: the millimetres of a pixel of vision.cfg, when they are known
                 (None, _) if cfg.mm_per_px > 0.0 => Some(Scale {
                     mm_per_px: cfg.mm_per_px,
@@ -1032,17 +1068,21 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             }
             if found.is_empty() {
                 println!("no marks found");
+                return Err("no marks found".into());
             }
             Ok(())
         }
         "align" => {
             let allow = switch(&mut args, "--scale");
             let isocam_args = switch(&mut args, "--isocam-args");
+            // pairing by place is what is done unless the order of the lines is asked for; --pair-nearest names it
             let pair = switch(&mut args, "--pair-nearest");
+            let in_order = switch(&mut args, "--in-order");
             let any_turn = switch(&mut args, "--any-turn");
-            if pair && any_turn {
+            if usize::from(pair) + usize::from(in_order) + usize::from(any_turn) > 1 {
                 return Err(
-                    "--pair-nearest and --any-turn are two ways of pairing: give one".into(),
+                    "--pair-nearest, --in-order and --any-turn are three ways of pairing: give one"
+                        .into(),
                 );
             }
             let cfg = config();
@@ -1071,7 +1111,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             finish(&args, 2)?;
             let mut design = points(&args[0])?;
             let mut measured = points(&args[1])?;
-            if any_turn || (cfg.pair_any_turn && !pair) {
+            if any_turn || (cfg.pair_any_turn && !pair && !in_order) {
                 // whatever the turn of the board: a mark that is missing or extra is left out of both lists, and is said on the error output
                 let settings = cfg.pair_settings();
                 let p = pair_turned(&design, &measured, &settings)?;
@@ -1084,12 +1124,12 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                     );
                 }
                 (design, measured) = p.points(&design, &measured);
-            } else if pair {
+            } else if !in_order {
                 // the measured marks in any order: each design mark takes the nearest one
                 measured = pair_nearest(&design, &measured)?;
             }
             let t = fit(&design, &measured, allow)?;
-            if !(pair || any_turn || cfg.pair_any_turn) {
+            if in_order {
                 warn_if_places_say_otherwise(&design, &measured, &t, allow);
             }
             println!(
@@ -1159,6 +1199,10 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                     "some pictures could not be used (see the status column of the report)".into(),
                 );
             }
+            // a folder in which nothing was found must not look like a good one to a script
+            if !rows.is_empty() && rows.iter().all(|r| r.status == NO_MARKS) {
+                return Err("no marks were found in any picture of the folder".into());
+            }
             Ok(())
         }
         "calibrate" => {
@@ -1181,6 +1225,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 .unwrap_or(cfg.pitch_tolerance);
             finish(&args, 1)?;
             let path = args.first().ok_or("calibrate needs an image")?;
+            warn_lens(&cfg);
             let img = picture(path, &cfg, flatten_px)?;
             let marks: Vec<(f64, f64)> = find_with(&img, &settings, cfg.threshold)?
                 .iter()
@@ -1679,6 +1724,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             }
             if found.is_empty() {
                 println!("no rings found");
+                return Err("no rings found".into());
             }
             Ok(())
         }
@@ -1715,6 +1761,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             }
             if found.is_empty() {
                 println!("no squares found");
+                return Err("no squares found".into());
             }
             Ok(())
         }
@@ -1768,6 +1815,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 }
                 if found.is_empty() {
                     println!("no crosses found");
+                    return Err("no crosses found".into());
                 }
                 return Ok(());
             }
@@ -1785,6 +1833,7 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
             }
             if found.is_empty() {
                 println!("no crosses found");
+                return Err("no crosses found".into());
             }
             Ok(())
         }
@@ -1857,6 +1906,9 @@ fn run(mut args: Vec<String>) -> Result<(), String> {
                 s.diameter,
                 s.min_score
             );
+            if found.is_empty() {
+                return Err("no marks found".into());
+            }
             Ok(())
         }
         "rectify" => {

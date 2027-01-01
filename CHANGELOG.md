@@ -4,6 +4,22 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Before updating
+
+- **`align` pairs the marks with the design by their places,** not by the order of the lines of the two files. `--in-order` takes them as written (and warns when the places would give a smaller turn); `--pair-nearest` is still taken. The two files must hold the same number of points, and a board that is turned a lot needs `--any-turn`.
+- **Finding nothing is a check that was not passed:** `find`, `rings`, `squares`, `crosses` and `correlate` with no result, and `batch` with no mark in any picture of the folder, end with 1 (they ended with 0). The output and the report are written as before.
+
+### Fixed
+
+- **A measurement says that it does not correct the lens:** with `lens_k1` or `lens_k2` set, only `find --undistort` applied them. `measure`, `inspect`, `offset`, `calibrate`, `pads` and `footprint` now print a warning that the picture is measured as it is.
+- **Two scales are no longer in use without a word:** the parts are measured with the field `mm_per_px` when it is set, while the marks and the alignment use the scale set from a mark or from a pitch. When the two differ the scale line of the window now shows both and says which one each uses.
+- **`find --known-mm` refuses marks of different sizes:** the scale was taken from the mark with the best score, which need not be the one of known size, and every millimetre was then wrong without a word. Marks whose diameters differ by more than 5 % now stop the command; `--min-diam` and `--max-diam` narrow the search to the known size.
+- **Aligning a board now has a limit for the turn of all the moves together:** only the millimetres had one, so the turn was bounded by nothing but the size of each step and the number of steps. The new `align_max_total_deg` of `vision.cfg` (factory value 10 degrees) stops the run with the same code as the limit in millimetres, before the move that would pass it.
+
+### Changed
+
+- **`diff` and `refcheck` fail on one changed region of 40 by 40 pixels** (a change that scripts will notice): a single region of changes with as many pixels as a square of side `diff_fail_region_px` (40, that is 1600 pixels) ends with 1 even when its share of the picture is below `diff_max_changed`, so a small part that is missing is not counted as the same board. The side is set in `vision.cfg`, with `--fail-region PX` or in the window; 0 switches the rule off. Tried on drawn pictures only.
+
 ## [0.2.5] - Guided camera calibration and honest verdicts (simulated camera only)
 
 ### Fixed

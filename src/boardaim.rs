@@ -29,6 +29,7 @@ pub const KEYS_NAMED: &[&str] = &[
     "align_max_step_mm",
     "align_max_step_deg",
     "align_max_total_mm",
+    "align_max_total_deg",
     "align_max_steps",
     "align_gain",
 ];
@@ -44,6 +45,8 @@ pub struct AimSettings {
     pub max_step_deg: f64,
     /// The most that all the moves together may shift, in millimetres.
     pub max_total_mm: f64,
+    /// The most that all the moves together may turn, in degrees.
+    pub max_total_deg: f64,
     /// The most moves; there is one look more, to see the result of the last.
     pub max_steps: usize,
     /// The share of the correction that is asked of each move (0.1 to 1).
@@ -58,6 +61,7 @@ impl Default for AimSettings {
             max_step_mm: 2.0,
             max_step_deg: 2.0,
             max_total_mm: 10.0,
+            max_total_deg: 10.0,
             max_steps: 6,
             gain: 1.0,
         }
@@ -97,6 +101,12 @@ pub fn check(s: &AimSettings) -> Result<(), CapError> {
         return bad(
             "align_max_total_mm",
             "it must be more than 0 and at most 500 millimetres",
+        );
+    }
+    if !pos(s.max_total_deg, 180.0) {
+        return bad(
+            "align_max_total_deg",
+            "it must be more than 0 and at most 180 degrees",
         );
     }
     if !(1..=50).contains(&s.max_steps) {
@@ -448,6 +458,22 @@ pub fn align_board(
             ));
             return out;
         }
+        if out.moved_deg + cmd.2.abs() > aim.max_total_deg {
+            out.mode = degrade(out.mode, Event::LimitReached);
+            step.mode = out.mode;
+            out.steps.push(step);
+            out.result = Err(CapError::with_key(
+                Code::AlignTotalLimit,
+                "align_max_total_deg",
+                format!(
+                    "{:.2} degrees turned and {:.2} more asked, {} allowed",
+                    out.moved_deg,
+                    cmd.2.abs(),
+                    aim.max_total_deg
+                ),
+            ));
+            return out;
+        }
         step.command = Some(cmd);
         step.clamped = clamped;
         step.mode = out.mode;
@@ -613,6 +639,7 @@ mod tests {
             max_step_mm: 50.0,
             max_step_deg: 45.0,
             max_total_mm: 500.0,
+            max_total_deg: 180.0,
             max_steps: 8,
             ..AimSettings::default()
         };

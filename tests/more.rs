@@ -620,11 +620,11 @@ fn the_find_command_reports_marks_with_their_millimetres_and_an_empty_picture_sa
         write_bytes("more-flat.pgm", &b)
     };
     let (code, out, _) = run(&["find", &flat]);
-    assert_eq!(code, Some(0));
+    assert_eq!(code, Some(1));
     assert_eq!(out.trim(), "no marks found");
     // a mark that is not that big is not a mark when the limits say so
     let (code, out, _) = run(&["find", &path, "--min-diam", "30"]);
-    assert_eq!(code, Some(0));
+    assert_eq!(code, Some(1));
     assert_eq!(out.trim(), "no marks found");
     let (code, _, e) = run(&["find", &path, "--min-diam", "1"]);
     assert_eq!(code, Some(1));

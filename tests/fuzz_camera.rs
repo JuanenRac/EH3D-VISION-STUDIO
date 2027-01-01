@@ -196,6 +196,7 @@ fn a_picture_against_a_reference_through_any_mask_counts_every_pixel_once() {
             threshold: rng.below(255) as u8,
             min_area: 1 + rng.below(6),
             max_changed: unit(&mut rng),
+            fail_side: 0,
         };
         match compare(&a, &b, mask.as_ref(), &s) {
             Ok(c) => {

@@ -19,7 +19,7 @@ pub const FILE_NAME: &str = "vision.cfg";
 pub const FILE_VARIABLE: &str = "EH3D_VISION_CONFIG";
 
 /// Every key of the file, in the order the file lists them.
-pub const KEYS: [&str; 175] = [
+pub const KEYS: [&str; 177] = [
     "language",
     "polarity",
     "threshold",
@@ -147,6 +147,7 @@ pub const KEYS: [&str; 175] = [
     "diff_threshold",
     "diff_min_area",
     "diff_max_changed",
+    "diff_fail_region_px",
     "orientation_body_contrast",
     "orientation_mark_contrast",
     "orientation_min_mark_px",
@@ -193,6 +194,7 @@ pub const KEYS: [&str; 175] = [
     "align_max_step_mm",
     "align_max_step_deg",
     "align_max_total_mm",
+    "align_max_total_deg",
     "align_max_steps",
     "align_gain",
 ];
@@ -387,6 +389,8 @@ pub struct Config {
     pub diff_threshold: u8,
     pub diff_min_area: u64,
     pub diff_max_changed: f64,
+    /// `diff` and `refcheck`: one region of changes as large as a square of this side in pixels is enough to say that the pictures are not the same (0: off).
+    pub diff_fail_region_px: usize,
     /// `orientation`: how much a pixel must differ from the board to be the part and from the body to be the mark (grey levels), the fewest pixels of a mark and how far the mark may point from
     /// the wanted direction, in degrees.
     pub orientation_body_contrast: f64,
@@ -447,6 +451,7 @@ pub struct Config {
     pub align_max_step_mm: f64,
     pub align_max_step_deg: f64,
     pub align_max_total_mm: f64,
+    pub align_max_total_deg: f64,
     pub align_max_steps: usize,
     pub align_gain: f64,
 }
@@ -582,6 +587,7 @@ impl Default for Config {
             diff_threshold: 25,
             diff_min_area: 4,
             diff_max_changed: 0.01,
+            diff_fail_region_px: 40,
             orientation_body_contrast: 30.0,
             orientation_mark_contrast: 40.0,
             orientation_min_mark_px: 4,
@@ -628,6 +634,7 @@ impl Default for Config {
             align_max_step_mm: 2.0,
             align_max_step_deg: 2.0,
             align_max_total_mm: 10.0,
+            align_max_total_deg: 10.0,
             align_max_steps: 6,
             align_gain: 1.0,
         }
@@ -808,6 +815,7 @@ impl Config {
             threshold: self.diff_threshold,
             min_area: self.diff_min_area,
             max_changed: self.diff_max_changed,
+            fail_side: self.diff_fail_region_px,
         }
     }
 
@@ -924,6 +932,7 @@ impl Config {
             max_step_mm: self.align_max_step_mm,
             max_step_deg: self.align_max_step_deg,
             max_total_mm: self.align_max_total_mm,
+            max_total_deg: self.align_max_total_deg,
             max_steps: self.align_max_steps,
             gain: self.align_gain,
         }
@@ -1142,6 +1151,7 @@ impl Config {
             }
             "diff_min_area" => self.diff_min_area = count(value, key)? as u64,
             "diff_max_changed" => self.diff_max_changed = number(value, key)?,
+            "diff_fail_region_px" => self.diff_fail_region_px = count(value, key)?,
             "orientation_body_contrast" => self.orientation_body_contrast = number(value, key)?,
             "orientation_mark_contrast" => self.orientation_mark_contrast = number(value, key)?,
             "orientation_min_mark_px" => self.orientation_min_mark_px = count(value, key)? as u64,
@@ -1191,6 +1201,7 @@ impl Config {
             "align_max_step_mm" => self.align_max_step_mm = number(value, key)?,
             "align_max_step_deg" => self.align_max_step_deg = number(value, key)?,
             "align_max_total_mm" => self.align_max_total_mm = number(value, key)?,
+            "align_max_total_deg" => self.align_max_total_deg = number(value, key)?,
             "align_max_steps" => self.align_max_steps = count(value, key)?,
             "align_gain" => self.align_gain = number(value, key)?,
             "replace_output" => {
